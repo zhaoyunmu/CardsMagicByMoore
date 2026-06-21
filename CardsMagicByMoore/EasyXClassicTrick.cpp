@@ -61,34 +61,36 @@ void EasyXClassicTrick::performRound() {
         EasyXGameScreen::drawThreePiles(piles[0], piles[1], piles[2], startY);
         EasyXGameScreen::drawStatusBar(
             std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
-        EasyXGameScreen::drawPanel(L"Point to a pile to preview cards, then click to select");
-
-        // hover preview: show pile cards at bottom
-        if (hoveredPile > 0) {
-            int pi = hoveredPile - 1;
-            int previewY = EasyXGameScreen::getPanelArea().y + 30;
-            const int PREV_W = 40, PREV_H = 56;
-            int totalW = (int)piles[pi].size() * (PREV_W + 4) - 4;
-            int prevStartX = (WINDOW_WIDTH - totalW) / 2;
-            if (prevStartX < 10) prevStartX = 10;
-            for (size_t k = 0; k < piles[pi].size(); ++k) {
-                wchar_t s[4], r[4];
-                bool red;
-                EasyXGameScreen::cardToDisplay(piles[pi][k], s, r, red);
-                EasyXCardPainter::drawCard(prevStartX + (int)k * (PREV_W + 4), previewY,
-                    PREV_W, PREV_H, s, r, red);
-            }
-
-            // highlight pile label
-            setbkmode(TRANSPARENT);
-            settextcolor(RGB(220, 190, 60));
-            settextstyle(18, 0, L"Microsoft YaHei", 0, 0, 0, true, false, false);
-            wchar_t lbl[32];
-            swprintf_s(lbl, L">> Pile %d <<", hoveredPile);
-            int lw = textwidth(lbl);
-            int sx2 = 20 + (pi) * ((WINDOW_WIDTH - 80) / 3);
+        // show preview of all 3 piles at bottom
+        {
+            int previewY = EasyXGameScreen::getPanelArea().y + 32;
             int pileW = (WINDOW_WIDTH - 80) / 3;
-            outtextxy(sx2 + (pileW - lw) / 2, startY - 28, lbl);
+            const int PREV_W = 36, PREV_H = 50;
+            // each pile region in preview
+            for (int pi = 0; pi < 3; ++pi) {
+                bool isHovered = (hoveredPile == pi + 1);
+                int regionX = 20 + pi * pileW;
+                int nCards = (int)piles[pi].size();
+                int totalW = nCards * (PREV_W + 3) - 3;
+                int startX = regionX + (pileW - totalW) / 2;
+                for (int k = 0; k < nCards; ++k) {
+                    wchar_t s[4], r[4];
+                    bool red;
+                    EasyXGameScreen::cardToDisplay(piles[pi][k], s, r, red);
+                    int cardX = startX + k * (PREV_W + 3);
+                    int cardY = previewY;
+                    if (isHovered) cardY -= 5; // lift hovered pile slightly
+                    EasyXCardPainter::drawCard(cardX, cardY, PREV_W, PREV_H, s, r, red);
+                }
+                // pile label
+                setbkmode(TRANSPARENT);
+                settextcolor(isHovered ? RGB(220, 190, 60) : RGB(160, 190, 160));
+                settextstyle(isHovered ? 18 : 15, 0, L"Microsoft YaHei", 0, 0, 0, true, false, false);
+                wchar_t lbl[16];
+                swprintf_s(lbl, L"Pile %d", pi + 1);
+                int lw = textwidth(lbl);
+                outtextxy(regionX + (pileW - lw) / 2, previewY - (isHovered ? 30 : 22), lbl);
+            }
         }
 
         FlushBatchDraw();

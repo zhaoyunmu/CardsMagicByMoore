@@ -21,8 +21,8 @@ public:
     // ==================== 区域常量 ====================
     static constexpr int STATUS_H = 48;
     static constexpr int PANEL_H = 130;
-    static constexpr int CARD_W = 64;
-    static constexpr int CARD_H = 90;
+    static constexpr int CARD_W = 78;
+    static constexpr int CARD_H = 110;
 
     // ==================== 布局区域 ====================
     static GameRegion getStatusBar();

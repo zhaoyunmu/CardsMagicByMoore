@@ -56,7 +56,7 @@ bool Button::contains(int mx, int my) const {
 }
 
 // ==================== 卡牌静态绘制工具类实现 ====================
-// 绘制单张正面卡牌：四角点数花色、中间大花色，红黑花色自动区分文字颜色
+// 绘制单张正面卡牌：中央大花色+左上角点数，红黑花色自动区分文字颜色
 void EasyXCardPainter::drawCard(int x, int y, int w, int h,
     const std::wstring& suitStr, const std::wstring& rankStr, bool isRed) {
     COLORREF color = isRed ? CARD_RED : CARD_BLACK;
@@ -68,26 +68,19 @@ void EasyXCardPainter::drawCard(int x, int y, int w, int h,
     solidroundrect(x, y, x + w, y + h, 6, 6);
     roundrect(x, y, x + w, y + h, 6, 6);
 
-    // 左上点数、左上小花色
+    // 中央大花色（唯一花色展示）
     settextcolor(color);
-    settextstyle(14, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
-    outtextxy(x + 4, y + 3, rankStr.c_str());
-    settextstyle(12, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
-    outtextxy(x + 4, y + 19, suitStr.c_str());
-
-    // 卡牌中央放大花色
-    settextstyle(28, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+    int suitSize = (w < 50) ? 20 : (w < 70) ? 28 : 38;
+    settextstyle(suitSize, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
     int sw = textwidth(suitStr.c_str());
     int sh = textheight(suitStr.c_str());
-    outtextxy(x + (w - sw) / 2, y + (h - sh) / 2, suitStr.c_str());
+    outtextxy(x + (w - sw) / 2, y + (h - sh) / 2 - 6, suitStr.c_str());
 
-    // 右下角倒置点数、倒置小花色，对称布局
-    settextstyle(14, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
-    int rw = textwidth(rankStr.c_str());
-    outtextxy(x + w - rw - 4, y + h - 22, rankStr.c_str());
-    settextstyle(12, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
-    int sw2 = textwidth(suitStr.c_str());
-    outtextxy(x + w - sw2 - 4, y + h - 36, suitStr.c_str());
+    // 左上角点数（小字）
+    if (w >= 50) {
+        settextstyle(suitSize / 2, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+        outtextxy(x + 4, y + 3, rankStr.c_str());
+    }
 }
 
 // 卡牌背面：深蓝底色+红色菱形花纹，用于未翻开的牌
