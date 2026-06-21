@@ -48,13 +48,13 @@ void EasyXGameScreen::drawStatusBar(const wchar_t* player, int score, int streak
 
     setbkmode(TRANSPARENT);
     settextcolor(RGB(200, 200, 200));
-    settextstyle(16, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
-    outtextxy(12, 14, _T("⏸ 暂停"));
+    settextstyle(16, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
+    outtextxy(12, 14, L"[Pause]");
 
     settextcolor(TEXT_GOLD);
-    settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+    settextstyle(18, 0, L"Microsoft YaHei", 0, 0, 0, true, false, false);
     wchar_t info[256];
-    swprintf_s(info, 256, L"%s  得分: %d  连胜: %d", player, score, streak);
+    swprintf_s(info, 256, L"%s  Score: %d  Streak: %d", player, score, streak);
     int iw = textwidth(info);
     outtextxy((WINDOW_WIDTH - iw) / 2, 13, info);
 }
@@ -100,7 +100,7 @@ void EasyXGameScreen::drawCardAt(int x, int y, const Card<Suit, Rank>& card, boo
 void EasyXGameScreen::drawCardNumber(int cx, int cy, int num) {
     setbkmode(TRANSPARENT);
     settextcolor(RGB(180, 200, 180));
-    settextstyle(12, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+    settextstyle(12, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
     wchar_t buf[8];
     swprintf_s(buf, L"%d", num + 1);
     int nw = textwidth(buf);
@@ -145,7 +145,7 @@ void EasyXGameScreen::drawThreePiles(const std::vector<Card<Suit, Rank>>& p1,
 void EasyXGameScreen::drawPileLabel(int x, int y, int w, const wchar_t* label, bool highlight) {
     setbkmode(TRANSPARENT);
     settextcolor(highlight ? RGB(220, 190, 60) : RGB(160, 190, 160));
-    settextstyle(16, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+    settextstyle(16, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
     int lw = textwidth(label);
     outtextxy(x + (w - lw) / 2, y - 22, label);
 }
@@ -177,7 +177,7 @@ void EasyXGameScreen::drawPanel(const wchar_t* message) {
     line(r.x, r.y, r.x + r.w, r.y);
     setbkmode(TRANSPARENT);
     settextcolor(RGB(220, 230, 220));
-    settextstyle(20, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+    settextstyle(20, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
     outtextxy(20, r.y + 15, message);
 }
 
@@ -190,7 +190,7 @@ void EasyXGameScreen::drawPanelWithButtons(const wchar_t* message,
     line(r.x, r.y, r.x + r.w, r.y);
     setbkmode(TRANSPARENT);
     settextcolor(RGB(220, 230, 220));
-    settextstyle(20, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+    settextstyle(20, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
     outtextxy(20, r.y + 10, message);
 
     int maxW = (r.w - (btnCount + 1) * 15) / btnCount;
@@ -209,7 +209,7 @@ void EasyXGameScreen::drawPanelWithButtons(const wchar_t* message,
         solidroundrect(bx, btnY, bx + btnW, btnY + btnH, 8, 8);
         roundrect(bx, btnY, bx + btnW, btnY + btnH, 8, 8);
         settextcolor(RGB(240, 240, 240));
-        settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+        settextstyle(18, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
         int bw = textwidth(buttons[i]);
         outtextxy(bx + (btnW - bw) / 2, btnY + (btnH - 24) / 2, buttons[i]);
     }

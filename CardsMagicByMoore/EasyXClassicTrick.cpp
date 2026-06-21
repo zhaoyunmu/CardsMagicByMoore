@@ -27,7 +27,7 @@ void EasyXClassicTrick::performRound() {
     for (int i = 0; i < pile2.getSize(); ++i) piles[1].push_back(pile2.getCard(i));
     for (int i = 0; i < pile3.getSize(); ++i) piles[2].push_back(pile3.getCard(i));
 
-    int startY = EasyXGameScreen::getCardArea().y + 10;
+    int startY = EasyXGameScreen::getCardArea().y + (EasyXGameScreen::getCardArea().h - 220) / 2;
     int chosen = 0;
     ExMessage msg;
 
@@ -91,8 +91,8 @@ void EasyXClassicTrick::performRound() {
                 EasyXCardPainter::drawCard(startX + k * (bigW + 6), previewY,
                     bigW, bigH, s, r, red);
             }
-            wchar_t lbl[32];
-            swprintf_s(lbl, L"Pile %d (%d cards) - click to select", hoveredPile, nCards);
+            wchar_t lbl[64];
+            swprintf_s(lbl, 64, L"Pile %d (%d cards) - click to select", hoveredPile, nCards);
             setbkmode(TRANSPARENT);
             settextcolor(RGB(220, 190, 60));
             settextstyle(16, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
@@ -178,7 +178,7 @@ void EasyXClassicTrick::run() {
             EasyXGameScreen::drawTableBackground();
             EasyXGameScreen::drawStatusBar(
                 std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
-            int startY = EasyXGameScreen::getCardArea().y + 10;
+            int startY = EasyXGameScreen::getCardArea().y + 20;
             EasyXGameScreen::drawCardGrid(allCards, cols, startY);
             wchar_t buf[128];
             swprintf_s(buf, L"Memorize one of these %d cards, then click anywhere to start", N);
