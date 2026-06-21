@@ -498,13 +498,11 @@ void EasyXUI::drawBackground() {
 
 // 页面顶部大标题，下方附带花色装饰 ♠ ♥ ♦ ♣
 void EasyXUI::drawTitle(const std::wstring& title, int y) {
+    setbkmode(TRANSPARENT);
     settextcolor(TEXT_GOLD);
-    settextstyle(46, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+    settextstyle(48, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
     int tw = textwidth(title.c_str());
     outtextxy((WINDOW_WIDTH - tw) / 2, y, title.c_str());
-    settextstyle(26, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
-    settextcolor(TEXT_GOLD);
-    outtextxy((WINDOW_WIDTH - 180) / 2, y + 55, _T("♠ ♥ ♦ ♣"));
 }
 
 // 顶部状态栏，用于提示文字
@@ -550,10 +548,10 @@ void EasyXUI::buildMenuButtons() {
 // 魔术选择页按钮：5张信息卡片+底部返回按钮
 void EasyXUI::buildTrickSelectButtons() {
     buttons.clear();
-    int bw = 260, bh = 100;
-    int startX = (WINDOW_WIDTH - bw * 2 - 20) / 2;
-    int startY = 130;
-    int gapX = 20, gapY = 15;
+    int bw = 280, bh = 120;
+    int startX = (WINDOW_WIDTH - bw * 2 - 25) / 2;
+    int startY = 125;
+    int gapX = 25, gapY = 15;
     // 2列布局：前4个占2列2行，第5个独占一行居中
     buttons.emplace_back(startX, startY, bw, bh, _T(""));
     buttons.emplace_back(startX + bw + gapX, startY, bw, bh, _T(""));
@@ -561,7 +559,7 @@ void EasyXUI::buildTrickSelectButtons() {
     buttons.emplace_back(startX + bw + gapX, startY + bh + gapY, bw, bh, _T(""));
     buttons.emplace_back(WINDOW_WIDTH / 2 - bw / 2, startY + (bh + gapY) * 2, bw, bh, _T(""));
     // 返回按钮
-    buttons.emplace_back(WINDOW_WIDTH / 2 - 80, WINDOW_HEIGHT - 60, 160, 45, _T("返回主菜单"));
+    buttons.emplace_back(WINDOW_WIDTH / 2 - 90, WINDOW_HEIGHT - 55, 180, 45, _T("返回主菜单"));
     buttons[5].bgColor = RGB(100, 50, 50);
     buttons[5].hoverColor = RGB(140, 70, 70);
 }
@@ -596,10 +594,18 @@ void EasyXUI::buildPlayerStatsButtons() {
 // 主菜单页面：背景+标题+副标题+当前玩家文字+全部按钮
 void EasyXUI::drawMenu() {
     drawBackground();
-    drawTitle(_T("卡牌魔术模拟系统"), 80);
+    // 四角花色装饰
     setbkmode(TRANSPARENT);
+    settextcolor(RGB(160, 130, 40));
+    settextstyle(36, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+    outtextxy(15, 10, _T("♠"));
+    outtextxy(WINDOW_WIDTH - 55, 10, _T("♥"));
+    outtextxy(15, WINDOW_HEIGHT - 55, _T("♦"));
+    outtextxy(WINDOW_WIDTH - 55, WINDOW_HEIGHT - 55, _T("♣"));
+
+    drawTitle(_T("卡牌魔术模拟系统"), 80);
     settextcolor(RGB(180, 200, 180));
-    settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+    settextstyle(20, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
     std::wstring sub = _T("★ Cards Magic By Moore ★");
     int sw = textwidth(sub.c_str());
     outtextxy((WINDOW_WIDTH - sw) / 2, 155, sub.c_str());
@@ -619,15 +625,23 @@ void EasyXUI::drawMenu() {
 // 魔术选择页面：仅背景+标题+按钮
 void EasyXUI::drawTrickSelect() {
     drawBackground();
+    // 四角花色装饰
+    setbkmode(TRANSPARENT);
+    settextcolor(RGB(160, 130, 40));
+    settextstyle(36, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+    outtextxy(15, 10, _T("♠"));
+    outtextxy(WINDOW_WIDTH - 55, 10, _T("♥"));
+    outtextxy(15, WINDOW_HEIGHT - 55, _T("♦"));
+    outtextxy(WINDOW_WIDTH - 55, WINDOW_HEIGHT - 55, _T("♣"));
+
     drawTitle(_T("选择一种魔术"), 35);
 
     // 副标题
-    setbkmode(TRANSPARENT);
     settextcolor(RGB(160, 190, 160));
-    settextstyle(16, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+    settextstyle(20, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
     std::wstring hint = _T("选择一个魔术开始游戏");
     int hw = textwidth(hint.c_str());
-    outtextxy((WINDOW_WIDTH - hw) / 2, 95, hint.c_str());
+    outtextxy((WINDOW_WIDTH - hw) / 2, 100, hint.c_str());
 
     POINT pt;
     GetCursorPos(&pt);
@@ -646,26 +660,26 @@ void EasyXUI::drawTrickSelect() {
         setfillcolor(cardBg);
         setlinecolor(border);
         setlinestyle(PS_SOLID, isHover ? 3 : 1);
-        solidroundrect(btn.x, btn.y, btn.x + btn.w, btn.y + btn.h, 10, 10);
-        roundrect(btn.x, btn.y, btn.x + btn.w, btn.y + btn.h, 10, 10);
+        solidroundrect(btn.x, btn.y, btn.x + btn.w, btn.y + btn.h, 12, 12);
+        roundrect(btn.x, btn.y, btn.x + btn.w, btn.y + btn.h, 12, 12);
 
         // 左侧花色大图标
         settextcolor(RGB(200, 170, 80));
-        settextstyle(36, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
-        outtextxy(btn.x + 15, btn.y + 28, TRICK_SUITS[i]);
+        settextstyle(42, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+        outtextxy(btn.x + 15, btn.y + 32, TRICK_SUITS[i]);
 
-        // 魔术名称
+        // 魔术名称（加大）
         settextcolor(RGB(235, 235, 230));
-        settextstyle(20, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
-        outtextxy(btn.x + 60, btn.y + 18, TRICK_LABELS[i]);
+        settextstyle(24, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+        outtextxy(btn.x + 68, btn.y + 18, TRICK_LABELS[i]);
 
-        // 卡牌张数标签
+        // 卡牌张数标签（加大）
         std::wstring countStr = std::to_wstring(TRICK_CARD_COUNTS[i]) + L"张牌";
         settextcolor(RGB(160, 190, 160));
-        settextstyle(14, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
-        outtextxy(btn.x + 60, btn.y + 50, countStr.c_str());
+        settextstyle(17, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+        outtextxy(btn.x + 68, btn.y + 56, countStr.c_str());
 
-        // 简短描述（第二行）
+        // 简短描述（加大）
         std::wstring descLine;
         switch (i) {
         case 0: descLine = L"3轮筛选 · 找出你的牌"; break;
@@ -675,8 +689,8 @@ void EasyXUI::drawTrickSelect() {
         case 4: descLine = L"计时挑战 · 猜电脑的牌"; break;
         }
         settextcolor(RGB(180, 200, 180));
-        settextstyle(13, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
-        outtextxy(btn.x + 60, btn.y + 70, descLine.c_str());
+        settextstyle(16, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+        outtextxy(btn.x + 68, btn.y + 82, descLine.c_str());
     }
 
     // 底部返回按钮
@@ -684,35 +698,35 @@ void EasyXUI::drawTrickSelect() {
         buttons[5].draw(buttons[5].contains(pt.x, pt.y));
     }
 
-    // ---- 悬停详情面板 ----
+    // ---- 悬停详情面板（加大） ----
     if (hovered >= 0 && hovered < 5) {
         int infoX = 40;
-        int infoY = WINDOW_HEIGHT - 110;
+        int infoY = WINDOW_HEIGHT - 130;
         int infoW = WINDOW_WIDTH - 80;
-        int infoH = 90;
+        int infoH = 110;
 
         setfillcolor(RGB(25, 55, 75));
         setlinecolor(RGB(60, 90, 120));
-        setlinestyle(PS_SOLID, 1);
-        solidroundrect(infoX, infoY, infoX + infoW, infoY + infoH, 8, 8);
-        roundrect(infoX, infoY, infoX + infoW, infoY + infoH, 8, 8);
+        setlinestyle(PS_SOLID, 2);
+        solidroundrect(infoX, infoY, infoX + infoW, infoY + infoH, 10, 10);
+        roundrect(infoX, infoY, infoX + infoW, infoY + infoH, 10, 10);
 
-        // 标题
+        // 标题（加大）
         settextcolor(TEXT_GOLD);
-        settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
-        outtextxy(infoX + 15, infoY + 8, TRICK_LABELS[hovered]);
+        settextstyle(22, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+        outtextxy(infoX + 20, infoY + 12, TRICK_LABELS[hovered]);
 
-        // 描述（处理换行）
+        // 描述（加大）
         settextcolor(RGB(200, 220, 200));
-        settextstyle(15, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+        settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
         std::wstring desc = TRICK_DESCS[hovered];
         size_t newlinePos = desc.find(L'\n');
         if (newlinePos != std::wstring::npos) {
-            outtextxy(infoX + 15, infoY + 35, desc.substr(0, newlinePos).c_str());
-            outtextxy(infoX + 15, infoY + 58, desc.substr(newlinePos + 1).c_str());
+            outtextxy(infoX + 20, infoY + 45, desc.substr(0, newlinePos).c_str());
+            outtextxy(infoX + 20, infoY + 75, desc.substr(newlinePos + 1).c_str());
         }
         else {
-            outtextxy(infoX + 15, infoY + 45, desc.c_str());
+            outtextxy(infoX + 20, infoY + 55, desc.c_str());
         }
     }
 }
