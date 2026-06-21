@@ -1,0 +1,48 @@
+# Visual Studio
+.vs/
+*.sln.ide/
+*.vcxproj.user
+*.vcxproj.filters
+Debug/
+Release/
+EasyX_Debug/
+EasyX_Release/
+x64/
+Win32/
+
+# Build outputs
+*.exe
+*.pdb
+*.ilk
+*.obj
+*.lib
+*.exp
+*.idb
+*.ipdb
+*.iobj
+*.tlog
+*.log
+*.lastbuildstate
+*.recipe
+*.FileListAbsolute.txt
+
+# Data files
+*.dat
+
+# IDE
+*.suo
+*.user
+*.db
+*.db-shm
+*.db-wal
+*.opendb
+*.vsidx
+
+# Temp
+__pycache__/
+*.pyc
+
+# EasyX installer
+EasyX.7z
+EasyX_Installer.exe
+EasyX/
