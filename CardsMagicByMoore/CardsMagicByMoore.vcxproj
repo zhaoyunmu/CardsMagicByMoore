@@ -184,6 +184,9 @@
     </ClCompile>
     <ClCompile Include="ClassicCardTrick.cpp" />
     <ClCompile Include="Deck.cpp" />
+    <ClCompile Include="EasyXClassicTrick.cpp">
+      <ExcludedFromBuild Condition="'$(Configuration)'=='Debug' OR '$(Configuration)'=='Release'">true</ExcludedFromBuild>
+    </ClCompile>
     <ClCompile Include="EasyXGameScreen.cpp">
       <ExcludedFromBuild Condition="'$(Configuration)'=='Debug' OR '$(Configuration)'=='Release'">true</ExcludedFromBuild>
     </ClCompile>
@@ -206,6 +209,7 @@
     <ClInclude Include="Card.h" />
     <ClInclude Include="ClassicCardTrick.h" />
     <ClInclude Include="Deck.h" />
+    <ClInclude Include="EasyXClassicTrick.h" />
     <ClInclude Include="EasyXGameScreen.h" />
     <ClInclude Include="EasyXUI.h" />
     <ClInclude Include="FifteenCardTrick.h" />

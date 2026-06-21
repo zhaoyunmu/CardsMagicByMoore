@@ -1,4 +1,5 @@
 ﻿#include "EasyXUI.h"
+#include "EasyXClassicTrick.h"
 
 // 前向声明编码转换辅助函数
 static std::string ws2s(const std::wstring& ws);
@@ -874,10 +875,8 @@ void EasyXUI::drawGameScreen() {
 }
 
 void EasyXUI::handleGameMouse(const ExMessage& msg) {
-    if (msg.message == WM_LBUTTONDOWN && EasyXGameScreen::handleStatusBarClick(msg)) {
-        setState(UIState::MENU);
-        buildMenuButtons();
-    }
+    // 游戏由魔术子类的阻塞式 run() 管理事件循环，
+    // 这个 handler 仅在待机时使用
 }
 
 // ==================== 鼠标点击事件分发处理 ====================
@@ -955,8 +954,53 @@ void EasyXUI::handleTrickSelectMouse(const ExMessage& msg) {
     for (size_t i = 0; i < buttons.size(); ++i) {
         if (!buttons[i].visible || !buttons[i].enabled) continue;
         if (buttons[i].contains(msg.x, msg.y)) {
-            if (i < 5) setState(UIState::PLAYING);
-            else { setState(UIState::MENU); buildMenuButtons(); }
+            if (i < 5) {
+                // 启动对应魔术
+                setState(UIState::PLAYING);
+
+                // 构造魔术对象
+                int params[5][3] = {
+                    {15, 7, 5},   // 15张牌
+                    {21, 10, 7},  // 21张牌
+                    {27, 13, 9},  // 27张牌
+                    {21, 10, 7},  // 好运留下（暂用21张牌占位）
+                    {21, 10, 7}   // 我是魔术师（暂用21张牌占位）
+                };
+                EasyXClassicTrick trick(params[i][0], params[i][1], params[i][2],
+                    TRICK_TYPES[i]);
+
+                // 设置玩家信息
+                trick.setPlayerName(ws2s(playerName));
+
+                // 读取历史记录
+                refreshSaveData();
+                std::string key = ws2s(playerName) + "_" + TRICK_TYPES[i];
+                const MagicRecord* rec = saveMgr.find(key);
+                if (rec) {
+                    trick.setScore(rec->totalScore);
+                    trick.setPlayCount(rec->playCount);
+                    trick.setStreak(rec->streak);
+                }
+
+                // 运行游戏（阻塞，内建事件循环）
+                trick.run();
+
+                // 保存结果
+                int finalScore = trick.getScore();
+                int finalPlays = trick.getPlayCount();
+                int finalStreak = trick.getStreak();
+                refreshSaveData();
+                saveMgr.addOrUpdate(key, finalScore, finalPlays, finalStreak, -1);
+                saveMgr.saveToFile();
+
+                // 回到菜单
+                setState(UIState::MENU);
+                buildMenuButtons();
+            }
+            else {
+                setState(UIState::MENU);
+                buildMenuButtons();
+            }
             break;
         }
     }
