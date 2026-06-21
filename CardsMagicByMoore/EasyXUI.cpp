@@ -1,5 +1,19 @@
 ﻿#include "EasyXUI.h"
 
+// 前向声明编码转换辅助函数
+static std::string ws2s(const std::wstring& ws);
+static std::wstring s2ws(const std::string& s);
+
+// 静态成员定义
+const wchar_t* EasyXUI::TRICK_LABELS[5] = {
+    L"15张牌魔术", L"21张牌魔术", L"27张牌魔术",
+    L"好运留下魔术", L"我是魔术师魔术"
+};
+const char* EasyXUI::TRICK_TYPES[5] = {
+    "15_Card_Trick", "21_Card_Trick", "27_Card_Trick",
+    "Lucky_Stay_Trick", "Magician_Trick"
+};
+
 // ==================== 按钮绘制实现 ====================
 // 绘制圆角按钮，自动区分 显示/隐藏、启用/禁用、鼠标悬浮三种状态
 void Button::draw(bool hovered) const {
@@ -101,6 +115,335 @@ void EasyXCardPainter::drawCardRow(
     }
 }
 
+// ==================== 辅助函数：绘制半透明遮罩 ====================
+static void drawOverlay() {
+    // 半透明遮罩效果：深色半透明覆盖层
+    setfillcolor(RGB(20, 20, 30));
+    solidrectangle(0, 0, WINDOW_WIDTH, WINDOW_HEIGHT);
+}
+
+// ==================== Dialog 模态对话框实现 ====================
+
+Dialog::Dialog(const std::wstring& title, const std::wstring& message,
+               const std::vector<std::wstring>& buttons)
+    : m_title(title), m_message(message), m_buttons(buttons) {
+    m_x = (WINDOW_WIDTH - W) / 2;
+    m_y = (WINDOW_HEIGHT - H) / 2;
+}
+
+void Dialog::draw() {
+    // 遮罩
+    drawOverlay();
+
+    // 白色面板 + 阴影
+    setfillcolor(RGB(245, 245, 240));
+    setlinecolor(RGB(180, 180, 175));
+    setlinestyle(PS_SOLID, 2);
+    solidroundrect(m_x, m_y, m_x + W, m_y + H, 12, 12);
+    roundrect(m_x, m_y, m_x + W, m_y + H, 12, 12);
+
+    // 顶部标题栏
+    setfillcolor(RGB(50, 70, 100));
+    solidroundrect(m_x, m_y, m_x + W, m_y + 40, 12, 12);
+    // 覆盖底部直角
+    solidrectangle(m_x + 1, m_y + 30, m_x + W - 1, m_y + 40);
+    setbkmode(TRANSPARENT);
+    settextcolor(RGB(240, 240, 240));
+    settextstyle(20, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+    int tw = textwidth(m_title.c_str());
+    outtextxy(m_x + (W - tw) / 2, m_y + 10, m_title.c_str());
+
+    // 消息文字（自动换行）
+    settextcolor(RGB(40, 40, 40));
+    settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+    int textY = m_y + 60;
+    // 简单换行：按空格分割
+    std::wstring line;
+    for (wchar_t ch : m_message) {
+        if (ch == L'\n') {
+            outtextxy(m_x + 30, textY, line.c_str());
+            textY += 26;
+            line.clear();
+        }
+        else {
+            std::wstring test = line + ch;
+            if (textwidth(test.c_str()) > W - 60) {
+                outtextxy(m_x + 30, textY, line.c_str());
+                textY += 26;
+                line = ch;
+            }
+            else {
+                line += ch;
+            }
+        }
+    }
+    if (!line.empty())
+        outtextxy(m_x + 30, textY, line.c_str());
+
+    // 底部按钮
+    int btnW = (std::min)(120, (W - 40) / (int)m_buttons.size() - 10);
+    int btnH = 36;
+    int totalBtnW = (int)m_buttons.size() * (btnW + 10) - 10;
+    int btnStartX = m_x + (W - totalBtnW) / 2;
+    int btnY = m_y + H - 55;
+
+    for (size_t i = 0; i < m_buttons.size(); ++i) {
+        int bx = btnStartX + (int)i * (btnW + 10);
+        bool hover = ((int)i == m_hoverBtn);
+
+        COLORREF bg = hover ? RGB(70, 100, 140) : RGB(55, 75, 100);
+        setfillcolor(bg);
+        setlinecolor(RGB(100, 130, 170));
+        solidroundrect(bx, btnY, bx + btnW, btnY + btnH, 6, 6);
+        roundrect(bx, btnY, bx + btnW, btnY + btnH, 6, 6);
+
+        settextcolor(RGB(240, 240, 240));
+        settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+        int bw = textwidth(m_buttons[i].c_str());
+        outtextxy(bx + (btnW - bw) / 2, btnY + (btnH - 22) / 2, m_buttons[i].c_str());
+    }
+}
+
+void Dialog::handleMouse(const ExMessage& msg) {
+    if (msg.message == WM_MOUSEMOVE) {
+        int btnW = (std::min)(120, (W - 40) / (int)m_buttons.size() - 10);
+        int btnH = 36;
+        int totalBtnW = (int)m_buttons.size() * (btnW + 10) - 10;
+        int btnStartX = m_x + (W - totalBtnW) / 2;
+        int btnY = m_y + H - 55;
+
+        m_hoverBtn = -1;
+        for (size_t i = 0; i < m_buttons.size(); ++i) {
+            int bx = btnStartX + (int)i * (btnW + 10);
+            if (msg.x >= bx && msg.x <= bx + btnW && msg.y >= btnY && msg.y <= btnY + btnH) {
+                m_hoverBtn = (int)i;
+                break;
+            }
+        }
+    }
+    else if (msg.message == WM_LBUTTONDOWN) {
+        int btnW = (std::min)(120, (W - 40) / (int)m_buttons.size() - 10);
+        int btnH = 36;
+        int totalBtnW = (int)m_buttons.size() * (btnW + 10) - 10;
+        int btnStartX = m_x + (W - totalBtnW) / 2;
+        int btnY = m_y + H - 55;
+
+        for (size_t i = 0; i < m_buttons.size(); ++i) {
+            int bx = btnStartX + (int)i * (btnW + 10);
+            if (msg.x >= bx && msg.x <= bx + btnW && msg.y >= btnY && msg.y <= btnY + btnH) {
+                switch (i) {
+                case 0: m_result = (m_buttons.size() == 1) ? Result::OK : Result::YES; break;
+                case 1: m_result = Result::NO; break;
+                case 2: m_result = Result::CANCEL; break;
+                default: m_result = Result::OK; break;
+                }
+                break;
+            }
+        }
+    }
+}
+
+Dialog::Result Dialog::show() {
+    m_result = Result::NONE;
+    ExMessage msg;
+    while (m_result == Result::NONE) {
+        while (peekmessage(&msg, EM_MOUSE)) {
+            handleMouse(msg);
+        }
+        // 绘制：保留背景 + 对话框
+        draw();
+        FlushBatchDraw();
+        Sleep(16);
+    }
+    return m_result;
+}
+
+// ==================== InputDialog 模态输入框实现 ====================
+
+InputDialog::InputDialog(const std::wstring& title, const std::wstring& prompt)
+    : m_title(title), m_prompt(prompt) {
+    m_x = (WINDOW_WIDTH - W) / 2;
+    m_y = (WINDOW_HEIGHT - H) / 2;
+}
+
+void InputDialog::updateCursorVisibility() {
+    static DWORD lastToggle = GetTickCount();
+    DWORD now = GetTickCount();
+    if (now - lastToggle > 500) {
+        m_showCursor = !m_showCursor;
+        lastToggle = now;
+    }
+}
+
+std::wstring InputDialog::show(const std::wstring& defaultText) {
+    m_text = defaultText;
+    m_cursorPos = (int)m_text.length();
+    m_confirmed = false;
+    m_cancelled = false;
+    ExMessage msg;
+
+    while (!m_confirmed && !m_cancelled) {
+        while (peekmessage(&msg, EM_MOUSE | EM_KEY)) {
+            if (msg.message == WM_CHAR) {
+                handleChar((wchar_t)msg.ch);
+            }
+            else if (msg.message == WM_KEYDOWN) {
+                switch (msg.vkcode) {
+                case VK_BACK:
+                    if (m_cursorPos > 0) {
+                        m_text.erase(m_cursorPos - 1, 1);
+                        m_cursorPos--;
+                    }
+                    break;
+                case VK_DELETE:
+                    if (m_cursorPos < (int)m_text.length())
+                        m_text.erase(m_cursorPos, 1);
+                    break;
+                case VK_LEFT:
+                    if (m_cursorPos > 0) m_cursorPos--;
+                    break;
+                case VK_RIGHT:
+                    if (m_cursorPos < (int)m_text.length()) m_cursorPos++;
+                    break;
+                case VK_HOME:
+                    m_cursorPos = 0;
+                    break;
+                case VK_END:
+                    m_cursorPos = (int)m_text.length();
+                    break;
+                case VK_RETURN:
+                    m_confirmed = true;
+                    break;
+                case VK_ESCAPE:
+                    m_cancelled = true;
+                    break;
+                }
+            }
+            else if (msg.message == WM_LBUTTONDOWN) {
+                handleMouse(msg);
+            }
+        }
+
+        updateCursorVisibility();
+        draw();
+        FlushBatchDraw();
+        Sleep(16);
+    }
+
+    return m_cancelled ? L"" : m_text;
+}
+
+void InputDialog::handleChar(wchar_t ch) {
+    // 只接受可打印字符
+    if (ch >= 32 && ch != 127) {
+        m_text.insert(m_cursorPos, 1, ch);
+        m_cursorPos++;
+    }
+}
+
+void InputDialog::draw() {
+    drawOverlay();
+
+    // 面板
+    setfillcolor(RGB(245, 245, 240));
+    setlinecolor(RGB(180, 180, 175));
+    setlinestyle(PS_SOLID, 2);
+    solidroundrect(m_x, m_y, m_x + W, m_y + H, 12, 12);
+    roundrect(m_x, m_y, m_x + W, m_y + H, 12, 12);
+
+    // 标题栏
+    setfillcolor(RGB(50, 70, 100));
+    solidroundrect(m_x, m_y, m_x + W, m_y + 40, 12, 12);
+    solidrectangle(m_x + 1, m_y + 30, m_x + W - 1, m_y + 40);
+    setbkmode(TRANSPARENT);
+    settextcolor(RGB(240, 240, 240));
+    settextstyle(20, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+    int tw = textwidth(m_title.c_str());
+    outtextxy(m_x + (W - tw) / 2, m_y + 10, m_title.c_str());
+
+    // 提示文字
+    settextcolor(RGB(60, 60, 60));
+    settextstyle(16, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+    outtextxy(m_x + 30, m_y + 55, m_prompt.c_str());
+
+    // 输入框背景
+    int inputY = m_y + 85;
+    setfillcolor(RGB(255, 255, 255));
+    setlinecolor(RGB(150, 150, 150));
+    solidroundrect(m_x + 30, inputY, m_x + W - 30, inputY + 40, 4, 4);
+    roundrect(m_x + 30, inputY, m_x + W - 30, inputY + 40, 4, 4);
+
+    // 输入文本
+    settextcolor(RGB(30, 30, 30));
+    settextstyle(20, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+    int textX = m_x + 38;
+    int textY2 = inputY + 8;
+    // 如果文字超出输入框，滚动显示
+    int inputW = W - 60 - 16;
+    std::wstring displayText = m_text;
+    int textW = textwidth(displayText.c_str());
+    int offset = 0;
+    while (textW > inputW && offset < (int)m_text.length()) {
+        offset++;
+        displayText = m_text.substr(offset);
+        textW = textwidth(displayText.c_str());
+    }
+    outtextxy(textX, textY2, displayText.c_str());
+
+    // 光标
+    if (m_showCursor) {
+        int cursorOffset = textwidth(displayText.substr(0, m_cursorPos - offset).c_str());
+        setlinecolor(RGB(40, 40, 40));
+        setlinestyle(PS_SOLID, 2);
+        line(textX + cursorOffset, textY2 + 2, textX + cursorOffset, textY2 + 22);
+    }
+
+    // 确定/取消按钮
+    int btnW = 100, btnH = 36;
+    int btnY2 = m_y + H - 55;
+    int okX = m_x + W / 2 - btnW - 6;
+    int cancelX = m_x + W / 2 + 6;
+
+    auto drawBtn = [&](int bx, const std::wstring& label, COLORREF bg) {
+        setfillcolor(bg);
+        setlinecolor(RGB(100, 130, 170));
+        solidroundrect(bx, btnY2, bx + btnW, btnY2 + btnH, 6, 6);
+        roundrect(bx, btnY2, bx + btnW, btnY2 + btnH, 6, 6);
+        settextcolor(RGB(240, 240, 240));
+        settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+        outtextxy(bx + (btnW - textwidth(label.c_str())) / 2, btnY2 + (btnH - 22) / 2, label.c_str());
+    };
+
+    drawBtn(okX, _T("确定"), RGB(55, 75, 100));
+    drawBtn(cancelX, _T("取消"), RGB(100, 60, 60));
+}
+
+void InputDialog::handleMouse(const ExMessage& msg) {
+    if (msg.message != WM_LBUTTONDOWN) return;
+    int btnW = 100, btnH = 36;
+    int btnY2 = m_y + H - 55;
+    int okX = m_x + W / 2 - btnW - 6;
+    int cancelX = m_x + W / 2 + 6;
+
+    if (msg.x >= okX && msg.x <= okX + btnW && msg.y >= btnY2 && msg.y <= btnY2 + btnH)
+        m_confirmed = true;
+    if (msg.x >= cancelX && msg.x <= cancelX + btnW && msg.y >= btnY2 && msg.y <= btnY2 + btnH)
+        m_cancelled = true;
+
+    // 点击输入框设置光标
+    int inputY = m_y + 85;
+    if (msg.y >= inputY && msg.y <= inputY + 40 && msg.x >= m_x + 30 && msg.x <= m_x + W - 30) {
+        int clickX = msg.x - (m_x + 38);
+        m_cursorPos = (int)m_text.length();
+        for (int i = 0; i <= (int)m_text.length(); ++i) {
+            if (textwidth(m_text.substr(0, i).c_str()) >= clickX) {
+                m_cursorPos = i;
+                break;
+            }
+        }
+    }
+}
+
 // ==================== UI主框架类实现 ====================
 EasyXUI::EasyXUI() {
     playerName = L"玩家";
@@ -117,6 +460,7 @@ void EasyXUI::init() {
     BeginBatchDraw(); // 批量绘图防画面闪烁
     SetWindowText(GetHWnd(), _T("卡牌魔术模拟系统 — Cards Magic By Moore"));
     setbkmode(TRANSPARENT); // 文字背景透明，融入桌面底色
+    refreshSaveData();     // 加载存档数据
     buildMenuButtons();
     currentState = UIState::MENU;
 }
@@ -167,6 +511,7 @@ bool EasyXUI::isRunning() const { return running; }
 UIState EasyXUI::getState() const { return currentState; }
 void EasyXUI::setState(UIState s) { currentState = s; }
 void EasyXUI::setPlayerName(const std::wstring& name) { playerName = name; }
+void EasyXUI::refreshSaveData() { saveMgr.loadFromFile(); }
 
 // ==================== 各页面按钮批量创建函数 ====================
 // 主菜单6个按钮，两列布局
@@ -229,6 +574,14 @@ void EasyXUI::buildLeaderboardButtons() {
     buttons.emplace_back(WINDOW_WIDTH / 2 - 80, WINDOW_HEIGHT - 80, 160, 50, _T("返回主菜单"));
     buttons[5].bgColor = RGB(100, 50, 50);
     buttons[5].hoverColor = RGB(140, 70, 70);
+}
+
+// 玩家数据页按钮：仅一个返回按钮
+void EasyXUI::buildPlayerStatsButtons() {
+    buttons.clear();
+    buttons.emplace_back(WINDOW_WIDTH / 2 - 80, WINDOW_HEIGHT - 60, 160, 50, _T("返回主菜单"));
+    buttons[0].bgColor = RGB(100, 50, 50);
+    buttons[0].hoverColor = RGB(140, 70, 70);
 }
 
 // ==================== 各页面渲染绘制函数 ====================
@@ -295,7 +648,102 @@ void EasyXUI::drawLeaderboardTrick() {
 }
 
 // 剩余页面仅绘制背景，内容未开发
-void EasyXUI::drawPlayerStats() { drawBackground(); }
+void EasyXUI::drawPlayerStats() {
+    drawBackground();
+    drawTitle(_T("玩家数据"), 40);
+
+    setbkmode(TRANSPARENT);
+    std::wstring playerInfo = _T("当前玩家: ") + playerName;
+    settextcolor(TEXT_GOLD);
+    settextstyle(22, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+    outtextxy(40, 100, playerInfo.c_str());
+
+    // 刷新存档数据
+    refreshSaveData();
+
+    // 绘制每个魔术的统计卡片
+    int cardY = 145;
+    int cardH = 55;
+    int cardGap = 8;
+    int cardX = 40;
+    int cardW = WINDOW_WIDTH - 80;
+
+    for (int i = 0; i < 5; ++i) {
+        std::string key = ws2s(playerName) + "_" + TRICK_TYPES[i];
+        const MagicRecord* rec = saveMgr.find(key);
+        int plays = rec ? rec->playCount : 0;
+        int score = rec ? rec->totalScore : 0;
+        int streak = rec ? rec->streak : 0;
+
+        // 检查是否有进度存档
+        GameState st;
+        bool hasSave = st.loadStatus() && st.playerName == ws2s(playerName) && st.trickType == TRICK_TYPES[i];
+
+        // 绘制卡片背景
+        bool hasData = (plays > 0 || hasSave);
+        COLORREF cardBg = hasData ? RGB(45, 75, 100) : RGB(35, 55, 70);
+        setfillcolor(cardBg);
+        setlinecolor(RGB(60, 90, 120));
+        solidroundrect(cardX, cardY + i * (cardH + cardGap),
+            cardX + cardW, cardY + i * (cardH + cardGap) + cardH, 8, 8);
+
+        // 魔术名称
+        settextcolor(RGB(220, 220, 220));
+        settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+        outtextxy(cardX + 15, cardY + i * (cardH + cardGap) + 8, TRICK_LABELS[i]);
+
+        if (hasData) {
+            // 统计信息
+            settextcolor(RGB(180, 200, 180));
+            settextstyle(15, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+            std::wstring stats = _T("游玩 ") + std::to_wstring(plays)
+                + _T(" 次  |  总分 ") + std::to_wstring(score)
+                + _T("  |  最高连胜 ") + std::to_wstring(streak);
+            outtextxy(cardX + 15, cardY + i * (cardH + cardGap) + 30, stats.c_str());
+
+            // 存档进度标记
+            if (hasSave) {
+                int total = (TRICK_TYPES[i] == "Lucky_Stay_Trick") ? 7 : 3;
+                const char* label = (TRICK_TYPES[i] == "Lucky_Stay_Trick") ? "步骤" : "轮次";
+                std::wstring saveInfo = _T("📁 ") + std::to_wstring(st.currentRound)
+                    + _T("/") + std::to_wstring(total) + _T(" ") + s2ws(label);
+                settextcolor(RGB(200, 180, 100));
+                int sw = textwidth(saveInfo.c_str());
+                outtextxy(cardX + cardW - sw - 15, cardY + i * (cardH + cardGap) + 12, saveInfo.c_str());
+            }
+        }
+        else {
+            settextcolor(RGB(130, 150, 130));
+            settextstyle(15, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+            outtextxy(cardX + 15, cardY + i * (cardH + cardGap) + 30, _T("暂无游玩记录"));
+        }
+    }
+
+    // 绘制返回按钮
+    POINT pt;
+    GetCursorPos(&pt);
+    ScreenToClient(GetHWnd(), &pt);
+    for (auto& b : buttons) {
+        b.draw(b.contains(pt.x, pt.y));
+    }
+}
+
+// ==================== 辅助函数：std::string <-> std::wstring ====================
+static std::string ws2s(const std::wstring& ws) {
+    if (ws.empty()) return "";
+    int len = WideCharToMultiByte(CP_ACP, 0, ws.c_str(), (int)ws.size(), NULL, 0, NULL, NULL);
+    std::string s(len, 0);
+    WideCharToMultiByte(CP_ACP, 0, ws.c_str(), (int)ws.size(), &s[0], len, NULL, NULL);
+    return s;
+}
+
+static std::wstring s2ws(const std::string& s) {
+    if (s.empty()) return L"";
+    int len = MultiByteToWideChar(CP_ACP, 0, s.c_str(), (int)s.size(), NULL, 0);
+    std::wstring ws(len, 0);
+    MultiByteToWideChar(CP_ACP, 0, s.c_str(), (int)s.size(), &ws[0], len);
+    return ws;
+}
 void EasyXUI::drawDeleteConfirm() { drawBackground(); }
 void EasyXUI::drawGameOver() { drawBackground(); }
 
@@ -307,12 +755,61 @@ void EasyXUI::handleMenuMouse(const ExMessage& msg) {
         if (!buttons[i].visible || !buttons[i].enabled) continue;
         if (buttons[i].contains(msg.x, msg.y)) {
             switch (i) {
-            case 0: setState(UIState::SELECT_TRICK); buildTrickSelectButtons(); break;
-            case 1: setState(UIState::PLAYER_STATS); break;
-            case 2: setState(UIState::LEADERBOARD); buildLeaderboardButtons(); break;
-            case 3: /*切换玩家功能占位*/ break;
-            case 4: setState(UIState::DELETE_CONFIRM); break;
-            case 5: running = false; break; // 关闭主循环，退出程序
+            case 0: // 新游戏
+                setState(UIState::SELECT_TRICK);
+                buildTrickSelectButtons();
+                break;
+
+            case 1: // 读取存档
+                refreshSaveData();
+                setState(UIState::PLAYER_STATS);
+                buildPlayerStatsButtons();
+                break;
+
+            case 2: // 排行榜
+                setState(UIState::LEADERBOARD);
+                buildLeaderboardButtons();
+                break;
+
+            case 3: { // 切换玩家
+                InputDialog box(L"切换玩家", L"请输入新玩家名称：");
+                std::wstring newName = box.show(playerName);
+                if (!newName.empty()) {
+                    playerName = newName;
+                }
+                break;
+            }
+
+            case 4: { // 清空数据
+                Dialog dlg(L"确认清空",
+                    L"确定要清空玩家 \"" + playerName + L"\" 的所有数据吗？\n此操作不可恢复！",
+                    { L"确定清空", L"取消" });
+                if (dlg.show() == Dialog::Result::YES) {
+                    // 实际清空操作
+                    refreshSaveData();
+                    std::string prefix = ws2s(playerName) + "_";
+                    saveMgr.removeByPrefix(prefix);
+                    saveMgr.saveToFile();
+
+                    // 删除该玩家的进度存档
+                    GameState st;
+                    if (st.loadStatus() && st.playerName == ws2s(playerName)) {
+                        std::remove("status.dat");
+                    }
+
+                    Dialog ok(L"提示", L"玩家 \"" + playerName + L"\" 的所有数据已清空。", { L"确定" });
+                    ok.show();
+                }
+                break;
+            }
+
+            case 5: { // 退出程序
+                Dialog dlg(L"退出确认", L"确定要退出程序吗？", { L"确定退出", L"取消" });
+                if (dlg.show() == Dialog::Result::YES) {
+                    running = false;
+                }
+                break;
+            }
             }
             break;
         }
@@ -350,7 +847,14 @@ void EasyXUI::handleLeaderboardTrickMouse(const ExMessage& msg) {
     if (msg.message == WM_LBUTTONDOWN) { setState(UIState::LEADERBOARD); buildLeaderboardButtons(); }
 }
 void EasyXUI::handlePlayerStatsMouse(const ExMessage& msg) {
-    if (msg.message == WM_LBUTTONDOWN) { setState(UIState::MENU); buildMenuButtons(); }
+    if (msg.message != WM_LBUTTONDOWN) return;
+    for (auto& b : buttons) {
+        if (b.contains(msg.x, msg.y)) {
+            setState(UIState::MENU);
+            buildMenuButtons();
+            break;
+        }
+    }
 }
 void EasyXUI::handleDeleteConfirmMouse(const ExMessage& msg) {
     if (msg.message == WM_LBUTTONDOWN) { setState(UIState::MENU); buildMenuButtons(); }
