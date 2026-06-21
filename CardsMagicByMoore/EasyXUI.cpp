@@ -897,10 +897,11 @@ void EasyXUI::handleMenuMouse(const ExMessage& msg) {
                 break;
 
             case 3: { // 切换玩家
-                InputDialog box(L"切换玩家", L"请输入新玩家名称：");
-                std::wstring newName = box.show(playerName);
-                if (!newName.empty()) {
-                    playerName = newName;
+                wchar_t nameBuf[64] = {};
+                wcscpy_s(nameBuf, playerName.c_str());
+                if (InputBox(nameBuf, 64, L"Please enter new player name:",
+                    L"Switch Player", playerName.c_str(), 0, 0, false)) {
+                    playerName = nameBuf;
                 }
                 break;
             }
