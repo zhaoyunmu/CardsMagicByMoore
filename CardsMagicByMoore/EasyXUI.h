@@ -137,6 +137,9 @@ private:
 
     static const wchar_t* TRICK_LABELS[5];
     static const char* TRICK_TYPES[5];
+    static const wchar_t* TRICK_SUITS[5];
+    static const wchar_t* TRICK_DESCS[5];
+    static const int TRICK_CARD_COUNTS[5];
 
     void buildMenuButtons();
     void buildTrickSelectButtons();
