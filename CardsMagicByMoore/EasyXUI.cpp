@@ -761,21 +761,29 @@ void EasyXUI::drawLeaderboardTrick() {
 // 剩余页面仅绘制背景，内容未开发
 void EasyXUI::drawPlayerStats() {
     drawBackground();
+    // 四角花色装饰
+    setbkmode(TRANSPARENT);
+    settextcolor(RGB(160, 130, 40));
+    settextstyle(36, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+    outtextxy(15, 10, _T("♠"));
+    outtextxy(WINDOW_WIDTH - 55, 10, _T("♥"));
+    outtextxy(15, WINDOW_HEIGHT - 55, _T("♦"));
+    outtextxy(WINDOW_WIDTH - 55, WINDOW_HEIGHT - 55, _T("♣"));
+
     drawTitle(_T("玩家数据"), 40);
 
-    setbkmode(TRANSPARENT);
     std::wstring playerInfo = _T("当前玩家: ") + playerName;
     settextcolor(TEXT_GOLD);
-    settextstyle(22, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+    settextstyle(26, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
     outtextxy(40, 100, playerInfo.c_str());
 
     // 刷新存档数据
     refreshSaveData();
 
     // 绘制每个魔术的统计卡片
-    int cardY = 145;
-    int cardH = 55;
-    int cardGap = 8;
+    int cardY = 150;
+    int cardH = 72;
+    int cardGap = 10;
     int cardX = 40;
     int cardW = WINDOW_WIDTH - 80;
 
@@ -796,23 +804,23 @@ void EasyXUI::drawPlayerStats() {
         setfillcolor(cardBg);
         setlinecolor(RGB(60, 90, 120));
         solidroundrect(cardX, cardY + i * (cardH + cardGap),
-            cardX + cardW, cardY + i * (cardH + cardGap) + cardH, 8, 8);
+            cardX + cardW, cardY + i * (cardH + cardGap) + cardH, 10, 10);
 
-        // 魔术名称
+        // 魔术名称（加大）
         settextcolor(RGB(220, 220, 220));
-        settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
-        outtextxy(cardX + 15, cardY + i * (cardH + cardGap) + 8, TRICK_LABELS[i]);
+        settextstyle(22, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+        outtextxy(cardX + 18, cardY + i * (cardH + cardGap) + 10, TRICK_LABELS[i]);
 
         if (hasData) {
-            // 统计信息
+            // 统计信息（加大）
             settextcolor(RGB(180, 200, 180));
-            settextstyle(15, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+            settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
             std::wstring stats = _T("游玩 ") + std::to_wstring(plays)
                 + _T(" 次  |  总分 ") + std::to_wstring(score)
                 + _T("  |  最高连胜 ") + std::to_wstring(streak);
-            outtextxy(cardX + 15, cardY + i * (cardH + cardGap) + 30, stats.c_str());
+            outtextxy(cardX + 18, cardY + i * (cardH + cardGap) + 40, stats.c_str());
 
-            // 存档进度标记
+            // 存档进度标记（加大）
             if (hasSave) {
                 int total = (TRICK_TYPES[i] == "Lucky_Stay_Trick") ? 7 : 3;
                 const char* label = (TRICK_TYPES[i] == "Lucky_Stay_Trick") ? "步骤" : "轮次";
@@ -825,8 +833,8 @@ void EasyXUI::drawPlayerStats() {
         }
         else {
             settextcolor(RGB(130, 150, 130));
-            settextstyle(15, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
-            outtextxy(cardX + 15, cardY + i * (cardH + cardGap) + 30, _T("暂无游玩记录"));
+            settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+            outtextxy(cardX + 18, cardY + i * (cardH + cardGap) + 40, _T("暂无游玩记录"));
         }
     }
 
@@ -857,6 +865,20 @@ static std::wstring s2ws(const std::string& s) {
 }
 void EasyXUI::drawDeleteConfirm() { drawBackground(); }
 void EasyXUI::drawGameOver() { drawBackground(); }
+
+// ==================== 游戏界面 ====================
+void EasyXUI::drawGameScreen() {
+    EasyXGameScreen::drawTableBackground();
+    EasyXGameScreen::drawStatusBar(playerName.c_str(), 0, 0);
+    EasyXGameScreen::drawPanel(L"请从主菜单选择一个魔术开始游戏");
+}
+
+void EasyXUI::handleGameMouse(const ExMessage& msg) {
+    if (msg.message == WM_LBUTTONDOWN && EasyXGameScreen::handleStatusBarClick(msg)) {
+        setState(UIState::MENU);
+        buildMenuButtons();
+    }
+}
 
 // ==================== 鼠标点击事件分发处理 ====================
 // 主菜单点击逻辑：点击不同按钮切换对应UI状态、重建对应页面按钮
@@ -984,6 +1006,7 @@ void EasyXUI::handleEvents() {
         case UIState::SELECT_TRICK:       handleTrickSelectMouse(msg); break;
         case UIState::LEADERBOARD:        handleLeaderboardMouse(msg); break;
         case UIState::LEADERBOARD_TRICK:  handleLeaderboardTrickMouse(msg); break;
+        case UIState::PLAYING:            handleGameMouse(msg); break;
         case UIState::PLAYER_STATS:       handlePlayerStatsMouse(msg); break;
         case UIState::DELETE_CONFIRM:     handleDeleteConfirmMouse(msg); break;
         case UIState::GAME_OVER:          handleGameOverMouse(msg); break;
@@ -1000,6 +1023,7 @@ void EasyXUI::draw() {
     case UIState::SELECT_TRICK:       drawTrickSelect(); break;
     case UIState::LEADERBOARD:        drawLeaderboard(); break;
     case UIState::LEADERBOARD_TRICK:  drawLeaderboardTrick(); break;
+    case UIState::PLAYING:            drawGameScreen(); break;
     case UIState::PLAYER_STATS:       drawPlayerStats(); break;
     case UIState::DELETE_CONFIRM:     drawDeleteConfirm(); break;
     case UIState::GAME_OVER:          drawGameOver(); break;

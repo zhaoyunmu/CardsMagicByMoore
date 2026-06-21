@@ -9,6 +9,7 @@
 #include <functional>
 #include "SaveManager.h"
 #include "GameState.h"
+#include "EasyXGameScreen.h"
 
 // ==================== 窗口尺寸常量 ====================
 constexpr int WINDOW_WIDTH = 960;
@@ -153,6 +154,7 @@ private:
     void drawPlayerStats();
     void drawDeleteConfirm();
     void drawGameOver();
+    void drawGameScreen();
 
     void handleMenuMouse(const ExMessage& msg);
     void handleTrickSelectMouse(const ExMessage& msg);
@@ -161,6 +163,7 @@ private:
     void handlePlayerStatsMouse(const ExMessage& msg);
     void handleDeleteConfirmMouse(const ExMessage& msg);
     void handleGameOverMouse(const ExMessage& msg);
+    void handleGameMouse(const ExMessage& msg);
 
 public:
     EasyXUI();
