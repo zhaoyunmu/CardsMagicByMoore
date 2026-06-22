@@ -303,6 +303,17 @@ int EasyXGameScreen::waitForButtonChoice(const wchar_t* message,
                 }
             }
         }
+        // check cursor every frame (even when mouse is stationary)
+        {
+            POINT pt;
+            GetCursorPos(&pt);
+            ScreenToClient(GetHWnd(), &pt);
+            for (int i = 0; i < btnCount; ++i) {
+                int bx = startX + i * (btnW + 15);
+                if (pt.x >= bx && pt.x <= bx + btnW && pt.y >= btnY && pt.y <= btnY + btnH)
+                    hovered = i;
+            }
+        }
         drawPanelWithButtons(message, buttons, btnCount, hovered);
         FlushBatchDraw();
         Sleep(16);

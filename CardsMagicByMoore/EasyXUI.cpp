@@ -900,7 +900,7 @@ void EasyXUI::handleMenuMouse(const ExMessage& msg) {
                 wchar_t nameBuf[64] = {};
                 wcscpy_s(nameBuf, playerName.c_str());
                 if (InputBox(nameBuf, 64, L"Please enter new player name:",
-                    L"Switch Player", playerName.c_str(), 0, 0, false)) {
+                    L"Switch Player", playerName.c_str(), 300, 150, false)) {
                     playerName = nameBuf;
                 }
                 break;

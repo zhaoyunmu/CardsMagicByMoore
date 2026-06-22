@@ -22,12 +22,33 @@ void EasyXClassicTrick::performRound() {
     deckState = 1;
     dealCards();
 
-    std::vector<Card<Suit, Rank>> piles[3];
-    for (int i = 0; i < pile1.getSize(); ++i) piles[0].push_back(pile1.getCard(i));
-    for (int i = 0; i < pile2.getSize(); ++i) piles[1].push_back(pile2.getCard(i));
-    for (int i = 0; i < pile3.getSize(); ++i) piles[2].push_back(pile3.getCard(i));
+    // build final pile vectors for later use
+    std::vector<Card<Suit, Rank>> finalPiles[3];
+    for (int i = 0; i < pile1.getSize(); ++i) finalPiles[0].push_back(pile1.getCard(i));
+    for (int i = 0; i < pile2.getSize(); ++i) finalPiles[1].push_back(pile2.getCard(i));
+    for (int i = 0; i < pile3.getSize(); ++i) finalPiles[2].push_back(pile3.getCard(i));
 
+    int totalCards = pile1.getSize() + pile2.getSize() + pile3.getSize();
     int startY = EasyXGameScreen::getCardArea().y + (EasyXGameScreen::getCardArea().h - 220) / 2;
+
+    // ---- DEALING ANIMATION: cycle 1-2-3 with 80ms per card ----
+    std::vector<Card<Suit, Rank>> animPiles[3];
+    for (int step = 0; step < totalCards; ++step) {
+        int pi = step % 3;
+        Card<Suit, Rank> card = deck.getCard(step);
+        animPiles[pi].push_back(card);
+
+        EasyXGameScreen::drawTableBackground();
+        EasyXGameScreen::drawThreePiles(animPiles[0], animPiles[1], animPiles[2], startY);
+        EasyXGameScreen::drawStatusBar(
+            std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+        EasyXGameScreen::drawPanel(L"Dealing cards...");
+        FlushBatchDraw();
+        Sleep(80);
+    }
+    // animation done, use finalPiles for selection
+    std::vector<Card<Suit, Rank>>* piles = finalPiles;
+
     int chosen = 0;
     ExMessage msg;
 
