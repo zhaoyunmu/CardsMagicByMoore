@@ -133,6 +133,7 @@ private:
     UIState currentState = UIState::MENU;
     std::vector<Button> buttons;
     bool running = true;
+    bool loadSaveOnNextGame = false;
     std::wstring playerName = L"玩家";
     SaveManager saveMgr = SaveManager("MagicTrickLog.dat");
 

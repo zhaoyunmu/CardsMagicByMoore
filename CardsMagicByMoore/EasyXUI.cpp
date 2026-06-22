@@ -579,9 +579,21 @@ void EasyXUI::buildLeaderboardButtons() {
 // 玩家数据页按钮：仅一个返回按钮
 void EasyXUI::buildPlayerStatsButtons() {
     buttons.clear();
+    int cardY = 150;
+    int cardH = 72;
+    int cardGap = 10;
+    int cardX = 40;
+    int cardW = WINDOW_WIDTH - 80;
+    // 5 trick cards as clickable entries
+    for (int i = 0; i < 5; ++i) {
+        buttons.emplace_back(cardX, cardY + i * (cardH + cardGap), cardW, cardH, L"");
+        buttons[i].bgColor = RGB(45, 75, 100);
+        buttons[i].hoverColor = RGB(60, 95, 130);
+    }
+    // back button
     buttons.emplace_back(WINDOW_WIDTH / 2 - 80, WINDOW_HEIGHT - 60, 160, 50, _T("返回主菜单"));
-    buttons[0].bgColor = RGB(100, 50, 50);
-    buttons[0].hoverColor = RGB(140, 70, 70);
+    buttons[5].bgColor = RGB(100, 50, 50);
+    buttons[5].hoverColor = RGB(140, 70, 70);
 }
 
 // ==================== 各页面渲染绘制函数 ====================
@@ -774,12 +786,10 @@ void EasyXUI::drawPlayerStats() {
     // 刷新存档数据
     refreshSaveData();
 
-    // 绘制每个魔术的统计卡片
-    int cardY = 150;
-    int cardH = 72;
-    int cardGap = 10;
-    int cardX = 40;
-    int cardW = WINDOW_WIDTH - 80;
+    // 绘制每个魔术的统计卡片（使用buttons实现悬停高亮）
+    POINT pt;
+    GetCursorPos(&pt);
+    ScreenToClient(GetHWnd(), &pt);
 
     for (int i = 0; i < 5; ++i) {
         std::string key = ws2s(playerName) + "_" + TRICK_TYPES[i];
@@ -791,53 +801,53 @@ void EasyXUI::drawPlayerStats() {
         // 检查是否有进度存档
         GameState st;
         bool hasSave = st.loadStatus() && st.playerName == ws2s(playerName) && st.trickType == TRICK_TYPES[i];
+        int totalRounds = (TRICK_TYPES[i] == "Lucky_Stay_Trick") ? 7 : 3;
 
-        // 绘制卡片背景
-        bool hasData = (plays > 0 || hasSave);
-        COLORREF cardBg = hasData ? RGB(45, 75, 100) : RGB(35, 55, 70);
-        setfillcolor(cardBg);
-        setlinecolor(RGB(60, 90, 120));
-        solidroundrect(cardX, cardY + i * (cardH + cardGap),
-            cardX + cardW, cardY + i * (cardH + cardGap) + cardH, 10, 10);
+        // 用按钮样式绘制卡片
+        bool hovered = buttons[i].contains(pt.x, pt.y);
+        buttons[i].draw(hovered);
 
-        // 魔术名称（加大）
+        // 魔术名称
+        setbkmode(TRANSPARENT);
         settextcolor(RGB(220, 220, 220));
         settextstyle(22, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
-        outtextxy(cardX + 18, cardY + i * (cardH + cardGap) + 10, TRICK_LABELS[i]);
+        outtextxy(buttons[i].x + 18, buttons[i].y + 10, TRICK_LABELS[i]);
 
+        // 点击提示
+        if (hovered) {
+            settextcolor(RGB(220, 190, 60));
+            settextstyle(14, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+            outtextxy(buttons[i].x + buttons[i].w - 100, buttons[i].y + 12,
+                hasSave ? L"Click to resume" : L"Click to play");
+        }
+
+        bool hasData = (plays > 0 || hasSave);
         if (hasData) {
-            // 统计信息（加大）
             settextcolor(RGB(180, 200, 180));
             settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
-            std::wstring stats = _T("游玩 ") + std::to_wstring(plays)
-                + _T(" 次  |  总分 ") + std::to_wstring(score)
-                + _T("  |  最高连胜 ") + std::to_wstring(streak);
-            outtextxy(cardX + 18, cardY + i * (cardH + cardGap) + 40, stats.c_str());
+            std::wstring stats = _T("Played ") + std::to_wstring(plays)
+                + _T("  |  Score ") + std::to_wstring(score)
+                + _T("  |  Best streak ") + std::to_wstring(streak);
+            outtextxy(buttons[i].x + 18, buttons[i].y + 40, stats.c_str());
 
-            // 存档进度标记（加大）
             if (hasSave) {
-                int total = (TRICK_TYPES[i] == "Lucky_Stay_Trick") ? 7 : 3;
-                const char* label = (TRICK_TYPES[i] == "Lucky_Stay_Trick") ? "步骤" : "轮次";
-                std::wstring saveInfo = _T("📁 ") + std::to_wstring(st.currentRound)
-                    + _T("/") + std::to_wstring(total) + _T(" ") + s2ws(label);
+                std::wstring saveInfo = std::to_wstring(st.currentRound)
+                    + L"/" + std::to_wstring(totalRounds) + L" rounds saved";
                 settextcolor(RGB(200, 180, 100));
                 int sw = textwidth(saveInfo.c_str());
-                outtextxy(cardX + cardW - sw - 15, cardY + i * (cardH + cardGap) + 12, saveInfo.c_str());
+                outtextxy(buttons[i].x + buttons[i].w - sw - 15, buttons[i].y + 42, saveInfo.c_str());
             }
         }
         else {
             settextcolor(RGB(130, 150, 130));
             settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
-            outtextxy(cardX + 18, cardY + i * (cardH + cardGap) + 40, _T("暂无游玩记录"));
+            outtextxy(buttons[i].x + 18, buttons[i].y + 40, _T("No records yet"));
         }
     }
 
-    // 绘制返回按钮
-    POINT pt;
-    GetCursorPos(&pt);
-    ScreenToClient(GetHWnd(), &pt);
-    for (auto& b : buttons) {
-        b.draw(b.contains(pt.x, pt.y));
+    // 绘制返回按钮（第6个button）
+    if (buttons.size() > 5) {
+        buttons[5].draw(buttons[5].contains(pt.x, pt.y));
     }
 }
 
@@ -881,11 +891,14 @@ void EasyXUI::handleMenuMouse(const ExMessage& msg) {
         if (buttons[i].contains(msg.x, msg.y)) {
             switch (i) {
             case 0: // 新游戏
+                loadSaveOnNextGame = false;
+                std::remove("status.dat");
                 setState(UIState::SELECT_TRICK);
                 buildTrickSelectButtons();
                 break;
 
             case 1: // 读取存档
+                loadSaveOnNextGame = true;
                 refreshSaveData();
                 setState(UIState::PLAYER_STATS);
                 buildPlayerStatsButtons();
@@ -976,18 +989,14 @@ void EasyXUI::handleTrickSelectMouse(const ExMessage& msg) {
                     trick.setStreak(rec->streak);
                 }
 
-                // 检查是否有进度存档
+                // 检查是否有进度存档（仅 读取存档 路径加载）
                 GameState savedState;
-                if (savedState.loadStatus() && savedState.playerName == ws2s(playerName) &&
+                if (loadSaveOnNextGame && savedState.loadStatus() &&
+                    savedState.playerName == ws2s(playerName) &&
                     savedState.trickType == TRICK_TYPES[i]) {
                     trick.loadGame(savedState);
-                    wchar_t resumeMsg[128];
-                    int total = (TRICK_TYPES[i] == "Lucky_Stay_Trick") ? 7 : 3;
-                    const wchar_t* label = (TRICK_TYPES[i] == "Lucky_Stay_Trick") ? L"steps" : L"rounds";
-                    swprintf_s(resumeMsg, L"Save found! Resume from %s %d/%d. Click OK to continue.",
-                        label, savedState.currentRound, total);
-                    // brief notification is shown as game intro
                 }
+                loadSaveOnNextGame = false;
 
                 // 运行游戏（阻塞，内建事件循环）
                 trick.run();
@@ -1037,10 +1046,58 @@ void EasyXUI::handleLeaderboardTrickMouse(const ExMessage& msg) {
 }
 void EasyXUI::handlePlayerStatsMouse(const ExMessage& msg) {
     if (msg.message != WM_LBUTTONDOWN) return;
-    for (auto& b : buttons) {
-        if (b.contains(msg.x, msg.y)) {
-            setState(UIState::MENU);
-            buildMenuButtons();
+    for (size_t idx = 0; idx < buttons.size(); ++idx) {
+        if (!buttons[idx].visible || !buttons[idx].enabled) continue;
+        if (buttons[idx].contains(msg.x, msg.y)) {
+            if (idx < 5) {
+                // clicked a trick card -> launch that game
+                setState(UIState::PLAYING);
+                int params[5][3] = {
+                    {15, 7, 5}, {21, 10, 7}, {27, 13, 9},
+                    {21, 10, 7}, {21, 10, 7}
+                };
+                EasyXClassicTrick trick(params[idx][0], params[idx][1], params[idx][2],
+                    TRICK_TYPES[idx]);
+                trick.setPlayerName(ws2s(playerName));
+
+                refreshSaveData();
+                std::string key = ws2s(playerName) + "_" + TRICK_TYPES[idx];
+                const MagicRecord* rec = saveMgr.find(key);
+                if (rec) {
+                    trick.setScore(rec->totalScore);
+                    trick.setPlayCount(rec->playCount);
+                    trick.setStreak(rec->streak);
+                }
+
+                // load saved progress if exists
+                GameState savedState;
+                if (savedState.loadStatus() && savedState.playerName == ws2s(playerName) &&
+                    savedState.trickType == TRICK_TYPES[idx]) {
+                    trick.loadGame(savedState);
+                }
+
+                trick.run();
+
+                // save results
+                int finalScore = trick.getScore();
+                int finalPlays = trick.getPlayCount();
+                int finalStreak = trick.getStreak();
+                refreshSaveData();
+                saveMgr.addOrUpdate(key, finalScore, finalPlays, finalStreak, -1);
+                saveMgr.saveToFile();
+
+                if (!trick.isSaveRequested()) {
+                    std::remove("status.dat");
+                }
+
+                setState(UIState::MENU);
+                buildMenuButtons();
+            }
+            else {
+                // back button
+                setState(UIState::MENU);
+                buildMenuButtons();
+            }
             break;
         }
     }

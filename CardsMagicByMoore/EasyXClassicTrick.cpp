@@ -167,6 +167,12 @@ void EasyXClassicTrick::revealCard() {
 
 // ---- full game flow ----
 void EasyXClassicTrick::run() {
+    // clean up stale save from other players/tricks
+    GameState cleanupSt;
+    if (cleanupSt.loadStatus() && (cleanupSt.playerName != playerName || cleanupSt.trickType != getTrickType())) {
+        std::remove("status.dat");
+    }
+
     // if loaded from save (currentRound > 0), skip initial display
     bool isResume = (currentRound > 0);
     bool playing = true;
@@ -224,9 +230,6 @@ void EasyXClassicTrick::run() {
         }
         if (!playing) break;
         if (currentRound == 0) continue;
-
-        // save is cleared once rounds complete (no longer needed)
-        if (currentRound >= rounds) { std::remove("status.dat"); }
 
         // reveal
         revealCard();
