@@ -224,10 +224,4 @@
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
   </ImportGroup>
-  <PropertyGroup>
-    <PostBuildEvent>
-      copy /Y "$(ProjectDir)card_slap.wav" "$(OutDir)" 2&gt;nul
-      copy /Y "$(ProjectDir)button_click.wav" "$(OutDir)" 2&gt;nul
-    </PostBuildEvent>
-  </PropertyGroup>
 </Project>
