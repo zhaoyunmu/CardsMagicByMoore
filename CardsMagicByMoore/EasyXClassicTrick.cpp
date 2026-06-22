@@ -3,6 +3,20 @@
 #include <mmsystem.h>
 #pragma comment(lib, "winmm.lib")
 
+// ---- card sound helper ----
+static void playCardSound() {
+    static bool opened = false;
+    if (!opened) {
+        mciSendString(L"open \"card_slap.mp3\" type mpegvideo alias slap", NULL, 0, NULL);
+        opened = true;
+    }
+    mciSendString(L"seek slap to start", NULL, 0, NULL);
+    mciSendString(L"play slap", NULL, 0, NULL);
+}
+static void closeCardSound() {
+    mciSendString(L"close slap", NULL, 0, NULL);
+}
+
 EasyXClassicTrick::EasyXClassicTrick(int n, int target, int pileSize, const std::string& type)
     : ClassicCardTrick(n, target, pileSize, type) {}
 
@@ -39,7 +53,7 @@ void EasyXClassicTrick::performRound() {
         int pi = step % 3;
         Card<Suit, Rank> card = deck.getCard(step);
         animPiles[pi].push_back(card);
-        PlaySound(L"card_slap.wav", NULL, SND_ASYNC | SND_NODEFAULT);
+        playCardSound();
 
         EasyXGameScreen::drawTableBackground();
         EasyXGameScreen::drawThreePiles(animPiles[0], animPiles[1], animPiles[2], startY);
@@ -50,6 +64,7 @@ void EasyXClassicTrick::performRound() {
         Sleep(80);
     }
     // animation done, use finalPiles for selection
+    closeCardSound();
     std::vector<Card<Suit, Rank>>* piles = finalPiles;
 
     int chosen = 0;
