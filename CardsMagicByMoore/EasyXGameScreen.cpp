@@ -338,8 +338,7 @@ int EasyXGameScreen::waitForButtonChoice(const wchar_t* message,
                 for (int i = 0; i < btnCount; ++i) {
                     int bx = startX + i * (btnW + 15);
                     if (msg.x >= bx && msg.x <= bx + btnW && msg.y >= btnY && msg.y <= btnY + btnH) {
-                        wchar_t _bp[MAX_PATH]; GetModuleFileNameW(NULL, _bp, MAX_PATH);
-                        wchar_t* _bs = wcsrchr(_bp, L'\\'); if (_bs) { wcscpy_s(_bs + 1, MAX_PATH - (_bs - _bp) - 1, L"button_click.wav"); PlaySoundW(_bp, NULL, SND_ASYNC | SND_NODEFAULT | SND_FILENAME); }
+                        Beep(1000, 20);
                         return i;
                     }
                 }

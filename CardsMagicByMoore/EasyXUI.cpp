@@ -3,18 +3,8 @@
 #include <mmsystem.h>
 #pragma comment(lib, "winmm.lib")
 
-static void playSoundFile(const wchar_t* filename) {
-    // try EXE directory first, then working directory
-    wchar_t path[MAX_PATH];
-    GetModuleFileNameW(NULL, path, MAX_PATH);
-    wchar_t* slash = wcsrchr(path, L'\\');
-    if (slash) {
-        wcscpy_s(slash + 1, MAX_PATH - (slash - path) - 1, filename);
-        PlaySoundW(path, NULL, SND_ASYNC | SND_NODEFAULT | SND_FILENAME);
-    }
-}
 static void playButtonSound() {
-    playSoundFile(L"button_click.wav");
+    Beep(1000, 20);
 }
 
 // 前向声明编码转换辅助函数
