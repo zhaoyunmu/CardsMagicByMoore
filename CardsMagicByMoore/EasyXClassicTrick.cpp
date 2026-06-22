@@ -167,60 +167,66 @@ void EasyXClassicTrick::revealCard() {
 
 // ---- full game flow ----
 void EasyXClassicTrick::run() {
+    // if loaded from save (currentRound > 0), skip initial display
+    bool isResume = (currentRound > 0);
     bool playing = true;
+
     while (playing) {
-        playCount++;
-        deckState = 0;
-        if (deck.getSize() != N) initDeck();
+        if (!isResume) {
+            playCount++;
+            deckState = 0;
+            if (deck.getSize() != N) initDeck();
 
-        // show all cards, wait to start
-        std::vector<Card<Suit, Rank>> allCards;
-        for (int i = 0; i < deck.getSize(); ++i)
-            allCards.push_back(deck.getCard(i));
+            // --- show all cards, wait to start ---
+            std::vector<Card<Suit, Rank>> allCards;
+            for (int i = 0; i < deck.getSize(); ++i)
+                allCards.push_back(deck.getCard(i));
 
-        int cols = (N <= 15) ? 5 : 7;
-        bool waiting = true;
-        ExMessage msg;
-        while (waiting) {
-            while (peekmessage(&msg, EM_MOUSE)) {
-                if (msg.message == WM_LBUTTONDOWN) {
-                    if (EasyXGameScreen::handleStatusBarClick(msg)) {
-                        const wchar_t* btns[] = { L"Resume", L"Restart", L"Save & Exit", L"Exit (No Save)" };
-                        int c = EasyXGameScreen::waitForButtonChoice(L"PAUSED", btns, 4);
-                        if (c == 1) { restartRequested = true; waiting = false; break; }
-                        if (c >= 2) { exitRequested = true; playing = false; waiting = false; break; }
-                    } else {
-                        waiting = false;
+            int cols = (N <= 15) ? 5 : 7;
+            bool waiting = true;
+            ExMessage msg;
+            while (waiting) {
+                while (peekmessage(&msg, EM_MOUSE)) {
+                    if (msg.message == WM_LBUTTONDOWN) {
+                        if (EasyXGameScreen::handleStatusBarClick(msg)) {
+                            const wchar_t* btns[] = { L"Resume", L"Restart", L"Save & Exit", L"Exit (No Save)" };
+                            int c = EasyXGameScreen::waitForButtonChoice(L"PAUSED", btns, 4);
+                            if (c == 1) { restartRequested = true; waiting = false; break; }
+                            if (c >= 2) { exitRequested = true; saveRequested = (c == 2); playing = false; waiting = false; break; }
+                        } else {
+                            waiting = false;
+                        }
                     }
                 }
+                if (!waiting) break;
+                EasyXGameScreen::drawTableBackground();
+                EasyXGameScreen::drawStatusBar(
+                    std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                int startY = EasyXGameScreen::getCardArea().y + 20;
+                EasyXGameScreen::drawCardGrid(allCards, cols, startY);
+                wchar_t buf[128];
+                swprintf_s(buf, L"Memorize one of these %d cards, then click anywhere to start", N);
+                EasyXGameScreen::drawPanel(buf);
+                FlushBatchDraw();
+                Sleep(16);
             }
-            if (!waiting) break;
-
-            EasyXGameScreen::drawTableBackground();
-            EasyXGameScreen::drawStatusBar(
-                std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
-            int startY = EasyXGameScreen::getCardArea().y + 20;
-            EasyXGameScreen::drawCardGrid(allCards, cols, startY);
-            wchar_t buf[128];
-            swprintf_s(buf, L"Memorize one of these %d cards, then click anywhere to start", N);
-            EasyXGameScreen::drawPanel(buf);
-            FlushBatchDraw();
-            Sleep(16);
+            if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
+            if (restartRequested) { restartRequested = false; initDeck(); continue; }
         }
-
-        if (exitRequested) break;
-        if (restartRequested) { restartRequested = false; initDeck(); continue; }
+        isResume = false;
 
         // 3 rounds of pile selection
-        currentRound = 0;
-        for (int r = 1; r <= rounds; ++r) {
+        for (int r = (currentRound > 0 ? currentRound : 1); r <= rounds; ++r) {
             currentRound = r;
             performRound();
-            if (exitRequested) { playing = false; break; }
+            if (exitRequested) { if (saveRequested) saveGameToFile(); playing = false; break; }
             if (restartRequested) { restartRequested = false; initDeck(); currentRound = 0; break; }
         }
         if (!playing) break;
         if (currentRound == 0) continue;
+
+        // save is cleared once rounds complete (no longer needed)
+        if (currentRound >= rounds) { std::remove("status.dat"); }
 
         // reveal
         revealCard();
@@ -230,7 +236,9 @@ void EasyXClassicTrick::run() {
         for (int i = 0; i < deck.getSize(); ++i)
             allCards2.push_back(deck.getCard(i));
 
+        int cols = (N <= 15) ? 5 : 7;
         int pick = -1;
+        ExMessage msg;
         while (pick < 0) {
             while (peekmessage(&msg, EM_MOUSE)) {
                 if (msg.message == WM_LBUTTONDOWN) {
@@ -238,16 +246,16 @@ void EasyXClassicTrick::run() {
                         const wchar_t* btns[] = { L"Resume", L"Restart", L"Save & Exit", L"Exit (No Save)" };
                         int c = EasyXGameScreen::waitForButtonChoice(L"PAUSED", btns, 4);
                         if (c == 1) { restartRequested = true; pick = N; break; }
-                        if (c >= 2) { exitRequested = true; playing = false; pick = N; break; }
+                        if (c >= 2) { exitRequested = true; saveRequested = (c == 2); playing = false; pick = N; break; }
                     } else {
                         int startY = EasyXGameScreen::getCardArea().y + 10;
                         int gapX = 8, gapY = 8;
-                        int totalW = cols * (EasyXGameScreen::CARD_W + gapX) - gapX;
-                        int startX = (WINDOW_WIDTH - totalW) / 2;
-                        if (startX < 10) startX = 10;
+                        int totalW2 = cols * (EasyXGameScreen::CARD_W + gapX) - gapX;
+                        int startX2 = (WINDOW_WIDTH - totalW2) / 2;
+                        if (startX2 < 10) startX2 = 10;
                         for (int i = 0; i < N; ++i) {
                             int row = i / cols, col = i % cols;
-                            int cx = startX + col * (EasyXGameScreen::CARD_W + gapX);
+                            int cx = startX2 + col * (EasyXGameScreen::CARD_W + gapX);
                             int cy = startY + row * (EasyXGameScreen::CARD_H + gapY + 16);
                             if (msg.x >= cx && msg.x <= cx + EasyXGameScreen::CARD_W && msg.y >= cy && msg.y <= cy + EasyXGameScreen::CARD_H) {
                                 pick = i;
@@ -259,7 +267,6 @@ void EasyXClassicTrick::run() {
             }
             if (pick >= 0) break;
             if (restartRequested || exitRequested) break;
-
             EasyXGameScreen::drawTableBackground();
             EasyXGameScreen::drawStatusBar(
                 std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
@@ -271,8 +278,7 @@ void EasyXClassicTrick::run() {
             FlushBatchDraw();
             Sleep(16);
         }
-
-        if (exitRequested) break;
+        if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
         if (restartRequested) { restartRequested = false; initDeck(); continue; }
 
         // scoring

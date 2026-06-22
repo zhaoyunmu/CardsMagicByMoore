@@ -976,6 +976,19 @@ void EasyXUI::handleTrickSelectMouse(const ExMessage& msg) {
                     trick.setStreak(rec->streak);
                 }
 
+                // 检查是否有进度存档
+                GameState savedState;
+                if (savedState.loadStatus() && savedState.playerName == ws2s(playerName) &&
+                    savedState.trickType == TRICK_TYPES[i]) {
+                    trick.loadGame(savedState);
+                    wchar_t resumeMsg[128];
+                    int total = (TRICK_TYPES[i] == "Lucky_Stay_Trick") ? 7 : 3;
+                    const wchar_t* label = (TRICK_TYPES[i] == "Lucky_Stay_Trick") ? L"steps" : L"rounds";
+                    swprintf_s(resumeMsg, L"Save found! Resume from %s %d/%d. Click OK to continue.",
+                        label, savedState.currentRound, total);
+                    // brief notification is shown as game intro
+                }
+
                 // 运行游戏（阻塞，内建事件循环）
                 trick.run();
 
@@ -986,6 +999,11 @@ void EasyXUI::handleTrickSelectMouse(const ExMessage& msg) {
                 refreshSaveData();
                 saveMgr.addOrUpdate(key, finalScore, finalPlays, finalStreak, -1);
                 saveMgr.saveToFile();
+
+                // 清理：正常结束（非保存退出）删除存档
+                if (!trick.isSaveRequested()) {
+                    std::remove("status.dat");
+                }
 
                 // 回到菜单
                 setState(UIState::MENU);
