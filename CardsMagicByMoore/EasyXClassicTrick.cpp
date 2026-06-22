@@ -1,5 +1,7 @@
 #include "EasyXClassicTrick.h"
 #include "EasyXUI.h"
+#include <mmsystem.h>
+#pragma comment(lib, "winmm.lib")
 
 EasyXClassicTrick::EasyXClassicTrick(int n, int target, int pileSize, const std::string& type)
     : ClassicCardTrick(n, target, pileSize, type) {}
@@ -37,9 +39,10 @@ void EasyXClassicTrick::performRound() {
         int pi = step % 3;
         Card<Suit, Rank> card = deck.getCard(step);
         animPiles[pi].push_back(card);
+        PlaySound(L"card_slap.wav", NULL, SND_ASYNC | SND_NODEFAULT);
 
         EasyXGameScreen::drawTableBackground();
-        EasyXGameScreen::drawThreePiles(animPiles[0], animPiles[1], animPiles[2], startY, true);
+        EasyXGameScreen::drawThreePiles(animPiles[0], animPiles[1], animPiles[2], startY);
         EasyXGameScreen::drawStatusBar(
             std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
         EasyXGameScreen::drawPanel(L"Dealing cards...");
