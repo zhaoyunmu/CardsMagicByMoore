@@ -5,17 +5,9 @@
 
 // ---- card sound helper ----
 static void playCardSound() {
-    static bool opened = false;
-    if (!opened) {
-        mciSendString(L"open \"card_slap.mp3\" type mpegvideo alias slap", NULL, 0, NULL);
-        opened = true;
-    }
-    mciSendString(L"seek slap to start", NULL, 0, NULL);
-    mciSendString(L"play slap", NULL, 0, NULL);
+    PlaySound(L"card_slap.wav", NULL, SND_ASYNC | SND_NODEFAULT | SND_FILENAME);
 }
-static void closeCardSound() {
-    mciSendString(L"close slap", NULL, 0, NULL);
-}
+static void closeCardSound() {}
 
 EasyXClassicTrick::EasyXClassicTrick(int n, int target, int pileSize, const std::string& type)
     : ClassicCardTrick(n, target, pileSize, type) {}
