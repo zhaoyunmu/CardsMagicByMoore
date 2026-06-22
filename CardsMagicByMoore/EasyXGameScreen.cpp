@@ -1,5 +1,7 @@
 #include "EasyXGameScreen.h"
 #include "EasyXUI.h"
+#include <mmsystem.h>
+#pragma comment(lib, "winmm.lib")
 
 // ==================== 布局区域 ====================
 
@@ -335,8 +337,10 @@ int EasyXGameScreen::waitForButtonChoice(const wchar_t* message,
             if (msg.message == WM_LBUTTONDOWN) {
                 for (int i = 0; i < btnCount; ++i) {
                     int bx = startX + i * (btnW + 15);
-                    if (msg.x >= bx && msg.x <= bx + btnW && msg.y >= btnY && msg.y <= btnY + btnH)
+                    if (msg.x >= bx && msg.x <= bx + btnW && msg.y >= btnY && msg.y <= btnY + btnH) {
+                        PlaySound(L"button_click.wav", NULL, SND_ASYNC | SND_NODEFAULT | SND_FILENAME);
                         return i;
+                    }
                 }
             }
         }

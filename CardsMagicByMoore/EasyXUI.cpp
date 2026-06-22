@@ -1,5 +1,11 @@
 ﻿#include "EasyXUI.h"
 #include "EasyXClassicTrick.h"
+#include <mmsystem.h>
+#pragma comment(lib, "winmm.lib")
+
+static void playButtonSound() {
+    PlaySound(L"button_click.wav", NULL, SND_ASYNC | SND_NODEFAULT | SND_FILENAME);
+}
 
 // 前向声明编码转换辅助函数
 static std::string ws2s(const std::wstring& ws);
@@ -1114,6 +1120,7 @@ void EasyXUI::handleGameOverMouse(const ExMessage& msg) {
 void EasyXUI::handleEvents() {
     ExMessage msg;
     while (peekmessage(&msg, EM_MOUSE)) {
+        if (msg.message == WM_LBUTTONDOWN) playButtonSound();
         switch (currentState) {
         case UIState::MENU:               handleMenuMouse(msg); break;
         case UIState::SELECT_TRICK:       handleTrickSelectMouse(msg); break;
