@@ -36,6 +36,13 @@ void EasyXGameScreen::drawTableBackground() {
     }
 }
 
+// ==================== 隐藏牌面 ====================
+bool EasyXGameScreen::s_hideCards = false;
+
+bool EasyXGameScreen::isHideCards() { return s_hideCards; }
+void EasyXGameScreen::toggleHideCards() { s_hideCards = !s_hideCards; }
+void EasyXGameScreen::setHideCards(bool hide) { s_hideCards = hide; }
+
 // ==================== 状态栏 ====================
 
 void EasyXGameScreen::drawStatusBar(const wchar_t* player, int score, int streak) {
@@ -46,11 +53,31 @@ void EasyXGameScreen::drawStatusBar(const wchar_t* player, int score, int streak
     setlinestyle(PS_SOLID, 1);
     line(r.x, r.y + r.h, r.x + r.w, r.y + r.h);
 
+    // get cursor for hover detection
+    POINT pt;
+    GetCursorPos(&pt);
+    ScreenToClient(GetHWnd(), &pt);
+    ExMessage cursorMsg;
+    cursorMsg.x = pt.x;
+    cursorMsg.y = pt.y;
+    int hover = getStatusBarHover(cursorMsg);
+
+    // pause button (left)
+    bool pauseHover = (hover == 1);
     setbkmode(TRANSPARENT);
-    settextcolor(RGB(200, 200, 200));
-    settextstyle(16, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
+    settextcolor(pauseHover ? RGB(255, 220, 100) : RGB(200, 200, 200));
+    settextstyle(pauseHover ? 17 : 16, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
     outtextxy(12, 14, L"[Pause]");
 
+    // hide-cards button (right)
+    bool hideHover = (hover == 2);
+    const wchar_t* hideLabel = s_hideCards ? L"[Hide: ON]" : L"[Hide: OFF]";
+    settextcolor(hideHover ? RGB(255, 220, 100) : RGB(200, 200, 200));
+    settextstyle(hideHover ? 17 : 16, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
+    int hideW = textwidth(hideLabel);
+    outtextxy(r.x + r.w - hideW - 12, 14, hideLabel);
+
+    // center player info
     settextcolor(TEXT_GOLD);
     settextstyle(18, 0, L"Microsoft YaHei", 0, 0, 0, true, false, false);
     wchar_t info[256];
@@ -59,10 +86,18 @@ void EasyXGameScreen::drawStatusBar(const wchar_t* player, int score, int streak
     outtextxy((WINDOW_WIDTH - iw) / 2, 13, info);
 }
 
-bool EasyXGameScreen::handleStatusBarClick(const ExMessage& msg) {
-    if (msg.message == WM_LBUTTONDOWN && msg.x >= 5 && msg.x <= 80 && msg.y >= 5 && msg.y <= STATUS_H - 5)
-        return true;
-    return false;
+int EasyXGameScreen::getStatusBarHover(const ExMessage& msg) {
+    if (msg.y >= 5 && msg.y <= STATUS_H - 5) {
+        if (msg.x >= 5 && msg.x <= 80) return 1;  // pause
+        int hideW = textwidth(L"[Hide: ON]");
+        int hideX = WINDOW_WIDTH - hideW - 12;
+        if (msg.x >= hideX - 5 && msg.x <= hideX + hideW + 5) return 2;  // hide toggle
+    }
+    return 0;
+}
+
+int EasyXGameScreen::handleStatusBarClick(const ExMessage& msg) {
+    return getStatusBarHover(msg);
 }
 
 // ==================== 卡牌 ====================
@@ -123,16 +158,18 @@ void EasyXGameScreen::drawCardRow(const std::vector<Card<Suit, Rank>>& cards, in
 
 void EasyXGameScreen::drawThreePiles(const std::vector<Card<Suit, Rank>>& p1,
     const std::vector<Card<Suit, Rank>>& p2,
-    const std::vector<Card<Suit, Rank>>& p3, int startY) {
+    const std::vector<Card<Suit, Rank>>& p3, int startY,
+    bool forceFaceUp) {
     int gap = 20;
     int pileW = (WINDOW_WIDTH - gap * 4) / 3;
     int startX = gap;
 
+    bool faceUp = forceFaceUp ? true : !s_hideCards;
     auto drawPile = [&](int sx, const std::vector<Card<Suit, Rank>>& pile, const wchar_t* label) {
         for (size_t i = 0; i < pile.size(); ++i) {
             int cx = sx + (pileW - CARD_W) / 2;
             int cy = startY + (int)i * 8;
-            drawCardAt(cx, cy, pile[i], true);
+            drawCardAt(cx, cy, pile[i], faceUp);
         }
         drawPileLabel(sx, startY, pileW, label, false);
     };

@@ -39,7 +39,7 @@ void EasyXClassicTrick::performRound() {
         animPiles[pi].push_back(card);
 
         EasyXGameScreen::drawTableBackground();
-        EasyXGameScreen::drawThreePiles(animPiles[0], animPiles[1], animPiles[2], startY);
+        EasyXGameScreen::drawThreePiles(animPiles[0], animPiles[1], animPiles[2], startY, true);
         EasyXGameScreen::drawStatusBar(
             std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
         EasyXGameScreen::drawPanel(L"Dealing cards...");
@@ -60,8 +60,11 @@ void EasyXClassicTrick::performRound() {
                 hoveredPile = getHoveredPile(&msg);
             }
             if (msg.message == WM_LBUTTONDOWN) {
-                if (EasyXGameScreen::handleStatusBarClick(msg)) {
+                int barClick = EasyXGameScreen::handleStatusBarClick(msg);
+                if (barClick == 1) {
                     pauseClicked = true;
+                } else if (barClick == 2) {
+                    EasyXGameScreen::toggleHideCards();
                 } else {
                     int p = getHoveredPile(&msg);
                     if (p > 0) chosen = p;
@@ -194,11 +197,14 @@ void EasyXClassicTrick::run() {
             while (waiting) {
                 while (peekmessage(&msg, EM_MOUSE)) {
                     if (msg.message == WM_LBUTTONDOWN) {
-                        if (EasyXGameScreen::handleStatusBarClick(msg)) {
+                        int barClick = EasyXGameScreen::handleStatusBarClick(msg);
+                        if (barClick == 1) {
                             const wchar_t* btns[] = { L"Resume", L"Restart", L"Save & Exit", L"Exit (No Save)" };
                             int c = EasyXGameScreen::waitForButtonChoice(L"PAUSED", btns, 4);
                             if (c == 1) { restartRequested = true; waiting = false; break; }
                             if (c >= 2) { exitRequested = true; saveRequested = (c == 2); playing = false; waiting = false; break; }
+                        } else if (barClick == 2) {
+                            EasyXGameScreen::toggleHideCards();
                         } else {
                             waiting = false;
                         }
@@ -245,11 +251,14 @@ void EasyXClassicTrick::run() {
         while (pick < 0) {
             while (peekmessage(&msg, EM_MOUSE)) {
                 if (msg.message == WM_LBUTTONDOWN) {
-                    if (EasyXGameScreen::handleStatusBarClick(msg)) {
+                    int barClick = EasyXGameScreen::handleStatusBarClick(msg);
+                    if (barClick == 1) {
                         const wchar_t* btns[] = { L"Resume", L"Restart", L"Save & Exit", L"Exit (No Save)" };
                         int c = EasyXGameScreen::waitForButtonChoice(L"PAUSED", btns, 4);
                         if (c == 1) { restartRequested = true; pick = N; break; }
                         if (c >= 2) { exitRequested = true; saveRequested = (c == 2); playing = false; pick = N; break; }
+                    } else if (barClick == 2) {
+                        EasyXGameScreen::toggleHideCards();
                     } else {
                         int startY = EasyXGameScreen::getCardArea().y + 10;
                         int gapX = 8, gapY = 8;

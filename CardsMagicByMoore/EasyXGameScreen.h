@@ -34,7 +34,15 @@ public:
 
     // ==================== 状态栏 ====================
     static void drawStatusBar(const wchar_t* player, int score, int streak);
-    static bool handleStatusBarClick(const ExMessage& msg);
+    // status bar click: returns 0=nothing, 1=pause, 2=hideCards toggle
+    static int handleStatusBarClick(const ExMessage& msg);
+    // status bar hover: returns 0=none, 1=pause, 2=hideCards
+    static int getStatusBarHover(const ExMessage& msg);
+
+    // ==================== 隐藏牌面 ====================
+    static bool isHideCards();
+    static void toggleHideCards();
+    static void setHideCards(bool hide);
 
     // ==================== 卡牌绘制 ====================
     static void cardToDisplay(const Card<Suit, Rank>& card,
@@ -45,7 +53,8 @@ public:
     static void drawCardRow(const std::vector<Card<Suit, Rank>>& cards, int startY);
     static void drawThreePiles(const std::vector<Card<Suit, Rank>>& p1,
                                const std::vector<Card<Suit, Rank>>& p2,
-                               const std::vector<Card<Suit, Rank>>& p3, int startY);
+                               const std::vector<Card<Suit, Rank>>& p3, int startY,
+                               bool forceFaceUp = false);
     static void drawCardGrid(const std::vector<Card<Suit, Rank>>& cards,
                              int cols, int startY);
 
@@ -65,4 +74,7 @@ public:
     // ==================== 辅助 ====================
     static void drawPileLabel(int x, int y, int w, const wchar_t* label, bool highlight);
     static void drawCardNumber(int cx, int cy, int num);
+
+private:
+    static bool s_hideCards;
 };
