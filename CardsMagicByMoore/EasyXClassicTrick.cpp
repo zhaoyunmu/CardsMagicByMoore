@@ -5,7 +5,13 @@
 
 // ---- card sound helper ----
 static void playCardSound() {
-    PlaySound(L"card_slap.wav", NULL, SND_ASYNC | SND_NODEFAULT | SND_FILENAME);
+    wchar_t path[MAX_PATH];
+    GetModuleFileNameW(NULL, path, MAX_PATH);
+    wchar_t* slash = wcsrchr(path, L'\\');
+    if (slash) {
+        wcscpy_s(slash + 1, MAX_PATH - (slash - path) - 1, L"card_slap.wav");
+        PlaySoundW(path, NULL, SND_ASYNC | SND_NODEFAULT | SND_FILENAME);
+    }
 }
 static void closeCardSound() {}
 
