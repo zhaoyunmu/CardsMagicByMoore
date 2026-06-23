@@ -82,10 +82,16 @@ void EasyXCardPainter::drawCard(int x, int y, int w, int h,
     int sh = textheight(suitStr.c_str());
     outtextxy(x + (w - sw) / 2, y + (h - sh) / 2 - 6, suitStr.c_str());
 
-    // 左上角点数（小字）
+    // 左上角点数 + 右下角倒置点数
     if (w >= 50) {
-        settextstyle(suitSize / 2, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+        int rankSize = suitSize / 2;
+        settextstyle(rankSize, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
         outtextxy(x + 4, y + 3, rankStr.c_str());
+        // 右下角倒置180度
+        settextstyle(rankSize, 0, _T("微软雅黑"), 1800, 1800, 0, true, false, false);
+        int rw = textwidth(rankStr.c_str());
+        int rh = textheight(rankStr.c_str());
+        outtextxy(x + w - rw - 4, y + h - rh - 3, rankStr.c_str());
     }
 }
 
