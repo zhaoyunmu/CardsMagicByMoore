@@ -332,9 +332,9 @@ void EasyXLuckyStayTrick::run() {
             int gender = -1;
             while (gender < 0) {
                 gender = EasyXGameScreen::waitForButtonChoice(L"选择你的性别：", genders, 2);
-                if (gender == -1) { handlePauseEasyX(); if (exitRequested) { if (saveRequested) saveGameToFile(); break; } if (restartRequested) { restartRequested = false; currentStep = 0; break; } }
+                if (gender == -1) { handlePauseEasyX(); if (exitRequested) { if (saveRequested) saveGameToFile(); break; } if (restartRequested || exitRequested) { if (restartRequested) currentStep = 0; break; } if (exitRequested) break; }
             }
-            if (exitRequested || restartRequested) { if (exitRequested && saveRequested) saveGameToFile(); break; }
+            if (exitRequested || gender < 0) { if (exitRequested && saveRequested) saveGameToFile(); break; }
             if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
             int discard = (gender == 0) ? 1 : 2;
             for (int i = 0; i < discard; ++i)
