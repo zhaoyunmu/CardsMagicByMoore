@@ -185,7 +185,26 @@ void EasyXLuckyStayTrick::run() {
             int choice = EasyXGameScreen::waitForButtonChoice(L"How many letters in your name?", nums, 10);
             if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
             if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
+            // announce name rotation
+            for (int a = 0; a < 30; ++a) {
+                EasyXGameScreen::drawTableBackground();
+                EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                auto tmp = deckToVector();
+                drawRow(tmp, EasyXGameScreen::getCardArea().y + 30);
+                wchar_t msgN[128]; swprintf_s(msgN, L"Putting first card to end, repeating %d times!", choice + 1);
+                EasyXGameScreen::drawPanel(msgN);
+                FlushBatchDraw(); Sleep(66);
+            }
             animateRotateLeft(choice + 1, 300);
+            // announce insert
+            for (int a = 0; a < 30; ++a) {
+                EasyXGameScreen::drawTableBackground();
+                EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                auto tmp = deckToVector();
+                drawRow(tmp, EasyXGameScreen::getCardArea().y + 30);
+                EasyXGameScreen::drawPanel(L"Now inserting 3 cards into random position...");
+                FlushBatchDraw(); Sleep(66);
+            }
             // insert 3 cards after position 3
             {
                 auto before = deckToVector();
@@ -220,6 +239,15 @@ void EasyXLuckyStayTrick::run() {
                     EasyXGameScreen::drawPanel(L"3 cards inserted into middle! (observing...)");
                     FlushBatchDraw(); Sleep(66);
                 }
+            }
+            // announce hide card
+            for (int a = 0; a < 30; ++a) {
+                EasyXGameScreen::drawTableBackground();
+                EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                auto tmp = deckToVector();
+                drawRow(tmp, EasyXGameScreen::getCardArea().y + 30);
+                EasyXGameScreen::drawPanel(L"Now hiding the first card! Remember this half-card!");
+                FlushBatchDraw(); Sleep(66);
             }
             // hide card
             {
@@ -263,6 +291,14 @@ void EasyXLuckyStayTrick::run() {
 
         if (currentStep <= 5) {
             currentStep = 5;
+            for (int a = 0; a < 30; ++a) {
+                EasyXGameScreen::drawTableBackground();
+                EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                auto tmp = deckToVector();
+                drawRow(tmp, EasyXGameScreen::getCardArea().y + 30);
+                EasyXGameScreen::drawPanel(L"Boy = remove 1 card, Girl = remove 2 cards. Select below:");
+                FlushBatchDraw(); Sleep(66);
+            }
             const wchar_t* genders[] = { L"Boy (remove 1)", L"Girl (remove 2)" };
             int gender = EasyXGameScreen::waitForButtonChoice(L"Select your gender:", genders, 2);
             if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
@@ -270,8 +306,26 @@ void EasyXLuckyStayTrick::run() {
             int discard = (gender == 0) ? 1 : 2;
             for (int i = 0; i < discard; ++i)
                 animateRemoveFirst(gender == 0 ? L"Boy! Removing 1 card..." : L"Girl! Removing 2 cards...");
+            // pause 2s after gender
+            for (int a = 0; a < 30; ++a) {
+                EasyXGameScreen::drawTableBackground();
+                EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                auto tmp = deckToVector();
+                drawRow(tmp, EasyXGameScreen::getCardArea().y + 30);
+                EasyXGameScreen::drawPanel(L"Gender ritual complete! Next up: the magic spell...");
+                FlushBatchDraw(); Sleep(66);
+            }
 
-            // BELUCKY
+            // announce BELUCKY
+            for (int a = 0; a < 45; ++a) {
+                EasyXGameScreen::drawTableBackground();
+                EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                auto tmp = deckToVector();
+                drawRow(tmp, EasyXGameScreen::getCardArea().y + 30);
+                EasyXGameScreen::drawPanel(L"Now we chant the magic spell! Each letter moves the first card to the end...");
+                FlushBatchDraw(); Sleep(66);
+            }
+            // BELUCKY (slower)
             {
                 int sy6 = EasyXGameScreen::getCardArea().y + 30;
                 const wchar_t* spell = L"BELUCKY";
@@ -289,7 +343,7 @@ void EasyXLuckyStayTrick::run() {
                         drawRow(c6, sy6);
                         wchar_t msg[64]; swprintf_s(msg, L"BELUCKY - %c (%d/7)", spell[si], si + 1);
                         EasyXGameScreen::drawPanel(msg);
-                        FlushBatchDraw(); Sleep(100);
+                        FlushBatchDraw(); Sleep(200);
                     }
                 }
                 auto c6f = deckToVector();
@@ -300,7 +354,16 @@ void EasyXLuckyStayTrick::run() {
                 FlushBatchDraw(); Sleep(800);
             }
 
-            // Lucky filtering
+            // announce lucky filtering
+            for (int a = 0; a < 45; ++a) {
+                EasyXGameScreen::drawTableBackground();
+                EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                auto tmp = deckToVector();
+                drawRow(tmp, EasyXGameScreen::getCardArea().y + 30);
+                EasyXGameScreen::drawPanel(L"Finally, the last blessing! 'Good luck stays, bad luck goes away!'");
+                FlushBatchDraw(); Sleep(66);
+            }
+            // Lucky filtering (slower)
             {
                 int sy7 = EasyXGameScreen::getCardArea().y + 30;
                 while (deck.getSize() > 1) {
@@ -316,7 +379,7 @@ void EasyXLuckyStayTrick::run() {
                         EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
                         drawRow(c7, sy7);
                         EasyXGameScreen::drawPanel(L"Good luck stays! (moving first card to end)");
-                        FlushBatchDraw(); Sleep(100);
+                        FlushBatchDraw(); Sleep(200);
                     }
                     if (deck.getSize() <= 1) break;
                     auto b7 = deckToVector();
@@ -335,7 +398,7 @@ void EasyXLuckyStayTrick::run() {
                         float fyy = sy7 * (1 - ft) + (sy7 - 50) * ft;
                         drawHalfAt((int)fxx, (int)fyy, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, b7[0], m_isTop[0]);
                         EasyXGameScreen::drawPanel(L"Bad luck thrown away!");
-                        FlushBatchDraw(); Sleep(60);
+                        FlushBatchDraw(); Sleep(120);
                     }
                 }
                 auto f7 = deckToVector();
