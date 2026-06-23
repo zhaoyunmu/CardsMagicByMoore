@@ -62,9 +62,10 @@ std::vector<Card<Suit, Rank>> EasyXLuckyStayTrick::deckToVector() {
 bool EasyXLuckyStayTrick::checkPauseClick() {
     ExMessage msg;
     while (peekmessage(&msg, EM_MOUSE)) {
-        // 1=点击暂停，2=切换卡牌隐藏显示
-        if (EasyXGameScreen::handleStatusBarClick(msg) == 1) return true;
-        if (EasyXGameScreen::handleStatusBarClick(msg) == 2) EasyXGameScreen::toggleHideCards();
+        if (msg.message == WM_LBUTTONDOWN) {
+            if (EasyXGameScreen::handleStatusBarClick(msg) == 1) return true;
+            if (EasyXGameScreen::handleStatusBarClick(msg) == 2) EasyXGameScreen::toggleHideCards();
+        }
     }
     return false;
 }
@@ -211,7 +212,7 @@ void EasyXLuckyStayTrick::run() {
             if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
             if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
             // 提示动画：即将执行移牌操作
-            for (int a = 0; a < 30; ++a) {
+            for (int a = 0; a < 30; ++a) { if (checkPauseClick()) { handlePauseEasyX(); if (exitRequested || restartRequested) break; }
                 EasyXGameScreen::drawTableBackground();
                 EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
                 auto tmp = deckToVector();
@@ -222,7 +223,7 @@ void EasyXLuckyStayTrick::run() {
             }
             animateRotateLeft(choice + 1, 300);
             // 提示动画：准备插入三张卡牌
-            for (int a = 0; a < 30; ++a) {
+            for (int a = 0; a < 30; ++a) { if (checkPauseClick()) { handlePauseEasyX(); if (exitRequested || restartRequested) break; }
                 EasyXGameScreen::drawTableBackground();
                 EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
                 auto tmp = deckToVector();
@@ -266,7 +267,7 @@ void EasyXLuckyStayTrick::run() {
                 }
             }
             // 提示动画：即将隐藏目标卡牌
-            for (int a = 0; a < 30; ++a) {
+            for (int a = 0; a < 30; ++a) { if (checkPauseClick()) { handlePauseEasyX(); if (exitRequested || restartRequested) break; }
                 EasyXGameScreen::drawTableBackground();
                 EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
                 auto tmp = deckToVector();
@@ -317,7 +318,7 @@ void EasyXLuckyStayTrick::run() {
         // 流程阶段：选择性别、丢弃卡牌、咒语移牌、筛选至只剩一张卡牌
         if (currentStep <= 5) {
             currentStep = 5;
-            for (int a = 0; a < 30; ++a) {
+            for (int a = 0; a < 30; ++a) { if (checkPauseClick()) { handlePauseEasyX(); if (exitRequested || restartRequested) break; }
                 EasyXGameScreen::drawTableBackground();
                 EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
                 auto tmp = deckToVector();
@@ -333,7 +334,7 @@ void EasyXLuckyStayTrick::run() {
             for (int i = 0; i < discard; ++i)
                 animateRemoveFirst(gender == 0 ? L"男生！丢弃1张卡牌……" : L"女生！丢弃2张卡牌……");
             // 丢弃卡牌后停顿展示
-            for (int a = 0; a < 30; ++a) {
+            for (int a = 0; a < 30; ++a) { if (checkPauseClick()) { handlePauseEasyX(); if (exitRequested || restartRequested) break; }
                 EasyXGameScreen::drawTableBackground();
                 EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
                 auto tmp = deckToVector();
@@ -343,7 +344,7 @@ void EasyXLuckyStayTrick::run() {
             }
 
             // 咒语提示动画
-            for (int a = 0; a < 45; ++a) {
+            for (int a = 0; a < 45; ++a) { if (checkPauseClick()) { handlePauseEasyX(); if (exitRequested || restartRequested) break; }
                 EasyXGameScreen::drawTableBackground();
                 EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
                 auto tmp = deckToVector();
@@ -382,7 +383,7 @@ void EasyXLuckyStayTrick::run() {
             }
 
             // 最终筛选提示动画
-            for (int a = 0; a < 45; ++a) {
+            for (int a = 0; a < 45; ++a) { if (checkPauseClick()) { handlePauseEasyX(); if (exitRequested || restartRequested) break; }
                 EasyXGameScreen::drawTableBackground();
                 EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
                 auto tmp = deckToVector();
