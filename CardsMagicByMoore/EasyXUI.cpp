@@ -1107,27 +1107,26 @@ void EasyXUI::handleTrickSelectMouse(const ExMessage& msg) {
                 setState(UIState::PLAYING);
 
                 // 构造魔术对象
-                int params[5][3] = {
-                    {15, 7, 5},   // 15张牌
-                    {21, 10, 7},  // 21张牌
-                    {27, 13, 9},  // 27张牌
-                    {21, 10, 7},  // 好运留下（暂用21张牌占位）
-                    {21, 10, 7}   // 我是魔术师（暂用21张牌占位）
+                int cParams[4][3] = {
+                    {15, 7, 5}, {21, 10, 7}, {27, 13, 9}, {21, 10, 7}
                 };
-                EasyXClassicTrick trick(params[i][0], params[i][1], params[i][2],
-                    TRICK_TYPES[i]);
+                MagicTrick* trick = nullptr;
+                if (i < 4)
+                    trick = new EasyXClassicTrick(cParams[i][0], cParams[i][1], cParams[i][2], TRICK_TYPES[i]);
+                else
+                    trick = new EasyXIMMagician();
 
                 // 设置玩家信息
-                trick.setPlayerName(ws2s(playerName));
+                trick->setPlayerName(ws2s(playerName));
 
                 // 读取历史记录
                 refreshSaveData();
                 std::string key = ws2s(playerName) + "_" + TRICK_TYPES[i];
                 const MagicRecord* rec = saveMgr.find(key);
                 if (rec) {
-                    trick.setScore(rec->totalScore);
-                    trick.setPlayCount(rec->playCount);
-                    trick.setStreak(rec->streak);
+                    trick->setScore(rec->totalScore);
+                    trick->setPlayCount(rec->playCount);
+                    trick->setStreak(rec->streak);
                 }
 
                 // 检查是否有进度存档（仅 读取存档 路径加载）
@@ -1135,25 +1134,26 @@ void EasyXUI::handleTrickSelectMouse(const ExMessage& msg) {
                 if (loadSaveOnNextGame && savedState.loadStatus() &&
                     savedState.playerName == ws2s(playerName) &&
                     savedState.trickType == TRICK_TYPES[i]) {
-                    trick.loadGame(savedState);
+                    trick->loadGame(savedState);
                 }
                 loadSaveOnNextGame = false;
 
                 // 运行游戏（阻塞，内建事件循环）
-                trick.run();
+                trick->run();
 
                 // 保存结果
-                int finalScore = trick.getScore();
-                int finalPlays = trick.getPlayCount();
-                int finalStreak = trick.getStreak();
+                int finalScore = trick->getScore();
+                int finalPlays = trick->getPlayCount();
+                int finalStreak = trick->getStreak();
                 refreshSaveData();
                 saveMgr.addOrUpdate(key, finalScore, finalPlays, finalStreak, -1);
                 saveMgr.saveToFile();
 
                 // 清理：正常结束（非保存退出）删除存档
-                if (!trick.isSaveRequested()) {
+                if (!trick->isSaveRequested()) {
                     std::remove("status.dat");
                 }
+                delete trick;
 
                 // 回到菜单
                 setState(UIState::MENU);
@@ -1208,41 +1208,43 @@ void EasyXUI::handlePlayerStatsMouse(const ExMessage& msg) {
             if (idx < 5) {
                 // clicked a trick card -> launch that game
                 setState(UIState::PLAYING);
-                int params[5][3] = {
-                    {15, 7, 5}, {21, 10, 7}, {27, 13, 9},
-                    {21, 10, 7}, {21, 10, 7}
+                int cParams[4][3] = {
+                    {15, 7, 5}, {21, 10, 7}, {27, 13, 9}, {21, 10, 7}
                 };
-                EasyXClassicTrick trick(params[idx][0], params[idx][1], params[idx][2],
-                    TRICK_TYPES[idx]);
-                trick.setPlayerName(ws2s(playerName));
+                MagicTrick* trick = nullptr;
+                if (idx < 4)
+                    trick = new EasyXClassicTrick(cParams[idx][0], cParams[idx][1], cParams[idx][2], TRICK_TYPES[idx]);
+                else
+                    trick = new EasyXIMMagician();
+                trick->setPlayerName(ws2s(playerName));
 
                 refreshSaveData();
                 std::string key = ws2s(playerName) + "_" + TRICK_TYPES[idx];
                 const MagicRecord* rec = saveMgr.find(key);
                 if (rec) {
-                    trick.setScore(rec->totalScore);
-                    trick.setPlayCount(rec->playCount);
-                    trick.setStreak(rec->streak);
+                    trick->setScore(rec->totalScore);
+                    trick->setPlayCount(rec->playCount);
+                    trick->setStreak(rec->streak);
                 }
 
                 // load saved progress if exists
                 GameState savedState;
                 if (savedState.loadStatus() && savedState.playerName == ws2s(playerName) &&
                     savedState.trickType == TRICK_TYPES[idx]) {
-                    trick.loadGame(savedState);
+                    trick->loadGame(savedState);
                 }
 
-                trick.run();
+                trick->run();
 
                 // save results
-                int finalScore = trick.getScore();
-                int finalPlays = trick.getPlayCount();
-                int finalStreak = trick.getStreak();
+                int finalScore = trick->getScore();
+                int finalPlays = trick->getPlayCount();
+                int finalStreak = trick->getStreak();
                 refreshSaveData();
                 saveMgr.addOrUpdate(key, finalScore, finalPlays, finalStreak, -1);
                 saveMgr.saveToFile();
 
-                if (!trick.isSaveRequested()) {
+                if (!trick->isSaveRequested()) {
                     std::remove("status.dat");
                 }
 

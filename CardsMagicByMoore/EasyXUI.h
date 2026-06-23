@@ -11,6 +11,7 @@
 #include "SaveManager.h"
 #include "GameState.h"
 #include "EasyXGameScreen.h"
+#include "EasyXIMMagician.h"
 
 // ==================== 窗口尺寸常量 ====================
 constexpr int WINDOW_WIDTH = 960;

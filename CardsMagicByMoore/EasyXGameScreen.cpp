@@ -47,7 +47,7 @@ void EasyXGameScreen::setHideCards(bool hide) { s_hideCards = hide; }
 
 // ==================== 状态栏 ====================
 
-void EasyXGameScreen::drawStatusBar(const wchar_t* player, int score, int streak) {
+void EasyXGameScreen::drawStatusBar(const wchar_t* player, int score, int streak, int elapsedSec) {
     auto r = getStatusBar();
     setfillcolor(RGB(15, 50, 30));
     solidrectangle(r.x, r.y, r.x + r.w, r.y + r.h);
@@ -70,6 +70,18 @@ void EasyXGameScreen::drawStatusBar(const wchar_t* player, int score, int streak
     settextcolor(pauseHover ? RGB(255, 220, 100) : RGB(200, 200, 200));
     settextstyle(pauseHover ? 17 : 16, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
     outtextxy(12, 14, L"[Pause]");
+
+    // timer (between center and right)
+    if (elapsedSec >= 0) {
+        settextcolor(RGB(180, 220, 180));
+        settextstyle(16, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
+        wchar_t timeStr[32];
+        swprintf_s(timeStr, L"Time: %ds", elapsedSec);
+        // place it just left of the hide button
+        int hideW = textwidth(s_hideCards ? L"[Hide: ON]" : L"[Hide: OFF]");
+        int timeW = textwidth(timeStr);
+        outtextxy(r.x + r.w - hideW - timeW - 24, 14, timeStr);
+    }
 
     // hide-cards button (right)
     bool hideHover = (hover == 2);

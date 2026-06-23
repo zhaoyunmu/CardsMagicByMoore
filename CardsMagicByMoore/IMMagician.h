@@ -5,7 +5,7 @@
 #include <ctime>
 
 class IMMagician : public MagicTrick {
-private:
+protected:
     static const int N = 21;
 
     Deck<Card<Suit, Rank>> deck;

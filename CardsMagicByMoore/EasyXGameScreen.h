@@ -33,7 +33,7 @@ public:
     static void drawTableBackground();
 
     // ==================== 状态栏 ====================
-    static void drawStatusBar(const wchar_t* player, int score, int streak);
+    static void drawStatusBar(const wchar_t* player, int score, int streak, int elapsedSec = -1);
     // status bar click: returns 0=nothing, 1=pause, 2=hideCards toggle
     static int handleStatusBarClick(const ExMessage& msg);
     // status bar hover: returns 0=none, 1=pause, 2=hideCards
