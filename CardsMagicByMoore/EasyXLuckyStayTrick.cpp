@@ -215,7 +215,7 @@ void EasyXLuckyStayTrick::run() {
             currentStep = 2;
             { auto _v = deckToVector(); EasyXGameScreen::drawTableBackground(); EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak); drawRow(_v, EasyXGameScreen::getCardArea().y + 30); FlushBatchDraw(); }
             const wchar_t* nums[] = { L"1",L"2",L"3",L"4",L"5",L"6",L"7",L"8",L"9",L"10" };
-            int choice = -1; while (choice < 0) { choice = EasyXGameScreen::waitForButtonChoice(L"你的名字有几个字？", nums, 10); if (choice == -2) { auto _v = deckToVector(); EasyXGameScreen::drawTableBackground(); EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak); drawRow(_v, EasyXGameScreen::getCardArea().y + 30); FlushBatchDraw(); choice = -1; } if (choice == -1) { handlePauseEasyX(); if (exitRequested || restartRequested) break; } }
+            int choice = -1; while (choice < 0) { choice = EasyXGameScreen::waitForButtonChoice(L"你的名字有几个字？", nums, 10); if (choice == -2) { auto _v = deckToVector(); EasyXGameScreen::drawTableBackground(); EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak); drawRow(_v, EasyXGameScreen::getCardArea().y + 30); FlushBatchDraw(); continue; } if (choice == -1) { handlePauseEasyX(); if (exitRequested || restartRequested) break; } }
 	            if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
 	            if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
             if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
@@ -340,7 +340,7 @@ void EasyXLuckyStayTrick::run() {
             const wchar_t* genders[] = { L"男生（丢弃1张）", L"女生（丢弃2张）" };
             int gender = -1;
             while (gender < 0) {
-                gender = EasyXGameScreen::waitForButtonChoice(L"选择你的性别：", genders, 2); if (gender == -2) { auto _v = deckToVector(); EasyXGameScreen::drawTableBackground(); EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak); drawRow(_v, EasyXGameScreen::getCardArea().y + 30); FlushBatchDraw(); gender = -1; }
+                gender = EasyXGameScreen::waitForButtonChoice(L"选择你的性别：", genders, 2); if (gender == -2) { auto _v = deckToVector(); EasyXGameScreen::drawTableBackground(); EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak); drawRow(_v, EasyXGameScreen::getCardArea().y + 30); FlushBatchDraw(); gender = -2; continue; }
                 if (gender == -1) { handlePauseEasyX(); if (exitRequested) { if (saveRequested) saveGameToFile(); break; } if (restartRequested || exitRequested) { if (restartRequested) currentStep = 0; break; } if (exitRequested) break; }
             }
             if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
