@@ -468,10 +468,17 @@ EasyXUI::~EasyXUI() {
 // 初始化图形窗口、开启批量绘图、设置窗口标题、加载主菜单按钮
 void EasyXUI::init() {
     initgraph(WINDOW_WIDTH, WINDOW_HEIGHT);
-    BeginBatchDraw(); // 批量绘图防画面闪烁
     SetWindowText(GetHWnd(), _T("卡牌魔术模拟系统 — Cards Magic By Moore"));
-    setbkmode(TRANSPARENT); // 文字背景透明，融入桌面底色
-    refreshSaveData();     // 加载存档数据
+    setbkmode(TRANSPARENT);
+
+    // prompt for player name at first launch
+    wchar_t nameBuf[64] = {};
+    InputBox(nameBuf, 64, L"Please enter your name:", L"Welcome to Cards Magic By Moore",
+        L"Player", 0, 0, false);
+    if (nameBuf[0]) playerName = nameBuf;
+
+    BeginBatchDraw();
+    refreshSaveData();
     buildMenuButtons();
     currentState = UIState::MENU;
 }
