@@ -216,29 +216,84 @@ void EasyXLuckyStayTrick::run() {
             int choice = EasyXGameScreen::waitForButtonChoice(L"How many letters in your name?", nums, 10);
             if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
             if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
-            animateRotateLeft(choice + 1, 50);
-            // step 3: insert three
-            auto before3 = deckToVector();
-            deck.insertFirstNAfterM(3, 3);
-            insertAfterHalfTracking(3, 3);
-            auto after3 = deckToVector();
-            EasyXGameScreen::drawTableBackground();
-            EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
-            drawHalfCardRow(after3, EasyXGameScreen::getCardArea().y + 30);
-            EasyXGameScreen::drawPanel(L"3 cards inserted into middle!");
-            FlushBatchDraw(); Sleep(600);
-            // step 4: hide card
-            step4_hideCard();
-            removeFirstHalfTracking();
-            auto after4 = deckToVector();
-            EasyXGameScreen::drawTableBackground();
-            EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
-            drawHalfCardRow(after4, EasyXGameScreen::getCardArea().y + 30);
-            wchar_t hc[64]; wchar_t ss[4], rr[4]; bool red;
-            EasyXGameScreen::cardToDisplay(hiddenCard, ss, rr, red);
-            swprintf_s(hc, L"Remember: %s %s (hidden from deck)", ss, rr);
-            EasyXGameScreen::drawPanel(hc);
-            FlushBatchDraw(); waitClick();
+            animateRotateLeft(choice + 1, 300);
+            // step 3: insert three with animation + pause
+            {
+                auto before3 = deckToVector();
+                int sy3 = EasyXGameScreen::getCardArea().y + 30;
+                // animate lifting top 3
+                for (float ft = 0; ft <= 1.0f; ft += 0.1f) {
+                    EasyXGameScreen::drawTableBackground();
+                    EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                    int n3 = (int)before3.size();
+                    int tw3 = n3 * (EasyXGameScreen::CARD_W + 8) - 8;
+                    int sx3 = (WINDOW_WIDTH - tw3) / 2; if (sx3 < 10) sx3 = 10;
+                    for (int ii = 0; ii < n3; ++ii) {
+                        int cyy = sy3 + ((ii < 3) ? (int)(-ft * 25) : 0);
+                        drawHalfCardAt(sx3 + ii * (EasyXGameScreen::CARD_W + 8), cyy,
+                            EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, before3[ii],
+                            ii < 8 ? m_isTopHalf[ii] : true);
+                    }
+                    EasyXGameScreen::drawPanel(L"Taking top 3 cards...");
+                    FlushBatchDraw(); Sleep(60);
+                }
+                // perform insert
+                deck.insertFirstNAfterM(3, 3);
+                insertAfterHalfTracking(3, 3);
+                // show result for 3 seconds
+                auto after3 = deckToVector();
+                for (int pause = 0; pause < 45; ++pause) {
+                    EasyXGameScreen::drawTableBackground();
+                    EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                    drawHalfCardRow(after3, sy3);
+                    EasyXGameScreen::drawPanel(L"3 cards inserted into middle! (observing...)");
+                    FlushBatchDraw(); Sleep(66);
+                }
+            }
+            // step 4: hide card - animate to bottom-left corner
+            {
+                auto before4 = deckToVector();
+                int sy4 = EasyXGameScreen::getCardArea().y + 30;
+                Card<Suit, Rank> firstCard = deck.getCard(0);
+                // animate 3 seconds of fly-away to bottom-left
+                for (float ft = 0; ft <= 1.0f; ft += 0.05f) {
+                    EasyXGameScreen::drawTableBackground();
+                    EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                    int n4b = (int)before4.size();
+                    int tw4 = n4b * (EasyXGameScreen::CARD_W + 8) - 8;
+                    int sx4 = (WINDOW_WIDTH - tw4) / 2; if (sx4 < 10) sx4 = 10;
+                    // draw remaining cards
+                    for (int ii = 1; ii < n4b; ++ii) {
+                        drawHalfCardAt(sx4 + ii * (EasyXGameScreen::CARD_W + 8), sy4,
+                            EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, before4[ii],
+                            ii < 8 ? m_isTopHalf[ii] : true);
+                    }
+                    // first card flies to bottom-left
+                    int fx = (int)((sx4) * (1 - ft) + 40 * ft);
+                    int fy = (int)(sy4 * (1 - ft) + (WINDOW_HEIGHT - 120) * ft);
+                    drawHalfCardAt(fx, fy, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, before4[0],
+                        m_isTopHalf[0]);
+                    EasyXGameScreen::drawPanel(L"Hiding a card...");
+                    FlushBatchDraw(); Sleep(60);
+                }
+                // now actually remove from deck
+                step4_hideCard();
+                removeFirstHalfTracking();
+                auto after4 = deckToVector();
+                // show final state with hidden card at bottom-left
+                for (int pause = 0; pause < 30; ++pause) {
+                    EasyXGameScreen::drawTableBackground();
+                    EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                    drawHalfCardRow(after4, sy4);
+                    wchar_t ss[4], rr[4]; bool red;
+                    EasyXGameScreen::cardToDisplay(hiddenCard, ss, rr, red);
+                    // draw hidden card at bottom-left corner
+                    EasyXCardPainter::drawCard(20, WINDOW_HEIGHT - 140, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, ss, rr, red);
+                    setbkmode(TRANSPARENT); settextcolor(RGB(220, 190, 60)); settextstyle(16, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
+                    outtextxy(22 + EasyXGameScreen::CARD_W, WINDOW_HEIGHT - 120, L"Hidden card - remember me!");
+                    FlushBatchDraw(); Sleep(66);
+                }
+            }
             currentStep = 5;
         }
         if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
@@ -253,8 +308,90 @@ void EasyXLuckyStayTrick::run() {
             int discard = (gender == 0) ? 1 : 2;
             for (int i = 0; i < discard; ++i)
                 animateRemoveFirst(gender == 0 ? L"Boy! Removing 1 card..." : L"Girl! Removing 2 cards...");
-            step6_belucky();
-            step7_goodLuck();
+
+            // ---- step 6: BELUCKY spell (EasyX animated) ----
+            {
+                const wchar_t* spell = L"BELUCKY";
+                int sy6 = EasyXGameScreen::getCardArea().y + 30;
+                for (int si = 0; si < 7; ++si) {
+                    Card<Suit, Rank> first6 = deck.getCard(0);
+                    deck.removeFirstCard();
+                    deck.addCard(first6);
+                    rotateHalfTracking();
+                    auto cards6 = deckToVector();
+                    for (int rep = 0; rep < 4; ++rep) {
+                        EasyXGameScreen::drawTableBackground();
+                        EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                        drawHalfCardRow(cards6, sy6);
+                        wchar_t spMsg[64];
+                        swprintf_s(spMsg, L"BELUCKY - %c  (%d/7)", spell[si], si + 1);
+                        EasyXGameScreen::drawPanel(spMsg);
+                        FlushBatchDraw(); Sleep(100);
+                    }
+                }
+                EasyXGameScreen::drawTableBackground();
+                EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                auto cards6f = deckToVector();
+                drawHalfCardRow(cards6f, sy6);
+                EasyXGameScreen::drawPanel(L"BELUCKY complete! Luck is on your side!");
+                FlushBatchDraw(); Sleep(800);
+            }
+
+            // ---- step 7: Lucky filtering (EasyX animated) ----
+            {
+                int sy7 = EasyXGameScreen::getCardArea().y + 30;
+                while (deck.getSize() > 1) {
+                    // 好运留下来: rotate left
+                    Card<Suit, Rank> first7 = deck.getCard(0);
+                    deck.removeFirstCard();
+                    deck.addCard(first7);
+                    rotateHalfTracking();
+                    auto cards7 = deckToVector();
+                    for (int rep = 0; rep < 4; ++rep) {
+                        EasyXGameScreen::drawTableBackground();
+                        EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                        drawHalfCardRow(cards7, sy7);
+                        EasyXGameScreen::drawPanel(L"Good luck stays! (moving first card to end)");
+                        FlushBatchDraw(); Sleep(100);
+                    }
+                    if (deck.getSize() <= 1) break;
+
+                    // 烦恼丢出去: remove first
+                    int n7 = deck.getSize();
+                    auto before7 = deckToVector();
+                    deck.removeFirstCard();
+                    removeFirstHalfTracking();
+                    auto after7 = deckToVector();
+                    // animate removal
+                    for (float ft = 0; ft <= 1.0f; ft += 0.12f) {
+                        EasyXGameScreen::drawTableBackground();
+                        EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                        int tw7 = (int)after7.size() * (EasyXGameScreen::CARD_W + 8) - 8;
+                        int sx7 = (WINDOW_WIDTH - tw7) / 2; if (sx7 < 10) sx7 = 10;
+                        for (int ii = 0; ii < (int)after7.size(); ++ii) {
+                            drawHalfCardAt(sx7 + ii * (EasyXGameScreen::CARD_W + 8), sy7,
+                                EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, after7[ii],
+                                ii < 8 ? m_isTopHalf[ii] : true);
+                        }
+                        // fly-away card
+                        float fxx = (sx7 - 20) * (1 - ft) + (-100) * ft;
+                        float fyy = sy7 * (1 - ft) + (sy7 - 50) * ft;
+                        drawHalfCardAt((int)fxx, (int)fyy, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H,
+                            before7[0], m_isTopHalf[0]);
+                        EasyXGameScreen::drawPanel(L"Bad luck thrown away!");
+                        FlushBatchDraw(); Sleep(60);
+                    }
+                }
+                // show final card
+                auto final7 = deckToVector();
+                for (int rep = 0; rep < 20; ++rep) {
+                    EasyXGameScreen::drawTableBackground();
+                    EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                    drawHalfCardRow(final7, sy7);
+                    EasyXGameScreen::drawPanel(L"The last card remains! Did it match your hidden card?");
+                    FlushBatchDraw(); Sleep(66);
+                }
+            }
 
             auto final = deckToVector();
             EasyXGameScreen::drawTableBackground();
