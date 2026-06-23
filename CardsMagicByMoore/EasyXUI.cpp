@@ -582,6 +582,14 @@ void EasyXUI::buildLeaderboardButtons() {
     buttons[5].hoverColor = RGB(140, 70, 70);
 }
 
+// 排行榜详情页：返回按钮
+void EasyXUI::buildLeaderboardTrickButtons() {
+    buttons.clear();
+    buttons.emplace_back(WINDOW_WIDTH / 2 - 80, WINDOW_HEIGHT - 55, 160, 45, _T("Back to List"));
+    buttons[0].bgColor = RGB(100, 50, 50);
+    buttons[0].hoverColor = RGB(140, 70, 70);
+}
+
 // 玩家数据页按钮：仅一个返回按钮
 void EasyXUI::buildPlayerStatsButtons() {
     buttons.clear();
@@ -746,10 +754,18 @@ void EasyXUI::drawTrickSelect() {
 // 排行榜选择页：提示文字+分类按钮
 void EasyXUI::drawLeaderboard() {
     drawBackground();
-    drawTitle(_T("排行榜"), 50);
-    settextcolor(TEXT_WHITE);
-    settextstyle(20, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
-    std::wstring hint = _T("请选择要查看的魔术排行榜");
+    setbkmode(TRANSPARENT);
+    settextcolor(RGB(160, 130, 40));
+    settextstyle(36, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+    outtextxy(15, 10, _T("♠"));
+    outtextxy(WINDOW_WIDTH - 55, 10, _T("♥"));
+    outtextxy(15, WINDOW_HEIGHT - 55, _T("♦"));
+    outtextxy(WINDOW_WIDTH - 55, WINDOW_HEIGHT - 55, _T("♣"));
+
+    drawTitle(_T("Leaderboard"), 50);
+    settextcolor(RGB(180, 200, 180));
+    settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+    std::wstring hint = _T("Select a trick to view rankings");
     int hw = textwidth(hint.c_str());
     outtextxy((WINDOW_WIDTH - hw) / 2, 160, hint.c_str());
     POINT pt;
@@ -763,11 +779,83 @@ void EasyXUI::drawLeaderboard() {
 // 单魔术排行榜详情（仅占位文字，业务逻辑待补充）
 void EasyXUI::drawLeaderboardTrick() {
     drawBackground();
+    setbkmode(TRANSPARENT);
+
+    // title
+    std::wstring title = std::wstring(TRICK_LABELS[m_leaderboardTrick]) + L" - Leaderboard";
     settextcolor(TEXT_GOLD);
-    settextstyle(28, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
-    std::wstring title = _T("排行榜 — 待实现");
+    settextstyle(32, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
     int tw = textwidth(title.c_str());
-    outtextxy((WINDOW_WIDTH - tw) / 2, 60, title.c_str());
+    outtextxy((WINDOW_WIDTH - tw) / 2, 30, title.c_str());
+
+    // get records
+    refreshSaveData();
+    std::vector<MagicRecord> recs = saveMgr.getRecordsByTrickType(TRICK_TYPES[m_leaderboardTrick]);
+
+    // sort by score descending, then streak
+    std::sort(recs.begin(), recs.end(), [](const MagicRecord& a, const MagicRecord& b) {
+        if (a.totalScore != b.totalScore) return a.totalScore > b.totalScore;
+        return a.streak > b.streak;
+    });
+
+    // column headers
+    int colX[] = { 60, 200, 380, 520, 660 };
+    int rowH = 36;
+    int startY = 100;
+
+    settextcolor(RGB(200, 180, 100));
+    settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+    const wchar_t* headers[] = { L"Rank", L"Player", L"Score", L"Played", L"Best Streak" };
+    for (int c = 0; c < 5; ++c) {
+        outtextxy(colX[c], startY, headers[c]);
+    }
+    // header underline
+    setlinecolor(RGB(60, 90, 120));
+    setlinestyle(PS_SOLID, 1);
+    line(40, startY + 30, WINDOW_WIDTH - 40, startY + 30);
+
+    // data rows (top 10)
+    int n = (std::min)((int)recs.size(), 10);
+    for (int r = 0; r < n; ++r) {
+        int y = startY + 40 + r * rowH;
+        // alternate row background
+        if (r % 2 == 0) {
+            setfillcolor(RGB(30, 55, 75));
+            solidrectangle(40, y - 4, WINDOW_WIDTH - 40, y + rowH - 8);
+        }
+        // highlight top 3
+        COLORREF rankColor = (r == 0) ? RGB(255, 200, 50) : (r == 1) ? RGB(200, 200, 200) : (r == 2) ? RGB(180, 140, 80) : TEXT_WHITE;
+        settextcolor(rankColor);
+        settextstyle(r < 3 ? 18 : 16, 0, _T("微软雅黑"), 0, 0, 0, r < 3 ? true : false, false, false);
+        // rank
+        std::wstring rankStr = (r < 3) ? std::wstring(L"#") + std::to_wstring(r + 1) : std::to_wstring(r + 1);
+        outtextxy(colX[0], y, rankStr.c_str());
+        // player name - extract from key
+        std::string key = recs[r].typeName;
+        size_t us = key.find('_');
+        std::string pName = (us != std::string::npos) ? key.substr(0, us) : key;
+        outtextxy(colX[1], y, s2ws(pName).c_str());
+        // score
+        outtextxy(colX[2], y, (std::to_wstring(recs[r].totalScore)).c_str());
+        // play count
+        outtextxy(colX[3], y, (std::to_wstring(recs[r].playCount)).c_str());
+        // streak
+        outtextxy(colX[4], y, (std::to_wstring(recs[r].streak)).c_str());
+    }
+
+    if (recs.empty()) {
+        settextcolor(RGB(150, 170, 150));
+        settextstyle(20, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
+        outtextxy(60, startY + 60, L"No records yet. Play some games first!");
+    }
+
+    // back button
+    POINT pt;
+    GetCursorPos(&pt);
+    ScreenToClient(GetHWnd(), &pt);
+    for (auto& b : buttons) {
+        b.draw(b.contains(pt.x, pt.y));
+    }
 }
 
 // 剩余页面仅绘制背景，内容未开发
@@ -1039,7 +1127,7 @@ void EasyXUI::handleLeaderboardMouse(const ExMessage& msg) {
     for (size_t i = 0; i < buttons.size(); ++i) {
         if (!buttons[i].visible || !buttons[i].enabled) continue;
         if (buttons[i].contains(msg.x, msg.y)) {
-            if (i < 5) setState(UIState::LEADERBOARD_TRICK);
+            if (i < 5) { m_leaderboardTrick = (int)i; setState(UIState::LEADERBOARD_TRICK); buildLeaderboardTrickButtons(); }
             else { setState(UIState::MENU); buildMenuButtons(); }
             break;
         }
@@ -1048,7 +1136,14 @@ void EasyXUI::handleLeaderboardMouse(const ExMessage& msg) {
 
 // 以下未完善页面：任意点击直接返回上级/主菜单
 void EasyXUI::handleLeaderboardTrickMouse(const ExMessage& msg) {
-    if (msg.message == WM_LBUTTONDOWN) { setState(UIState::LEADERBOARD); buildLeaderboardButtons(); }
+    if (msg.message != WM_LBUTTONDOWN) return;
+    for (auto& b : buttons) {
+        if (b.visible && b.enabled && b.contains(msg.x, msg.y)) {
+            setState(UIState::LEADERBOARD);
+            buildLeaderboardButtons();
+            break;
+        }
+    }
 }
 void EasyXUI::handlePlayerStatsMouse(const ExMessage& msg) {
     if (msg.message != WM_LBUTTONDOWN) return;

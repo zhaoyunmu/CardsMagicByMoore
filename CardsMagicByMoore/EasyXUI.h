@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #include <functional>
+#include <algorithm>
 #include "SaveManager.h"
 #include "GameState.h"
 #include "EasyXGameScreen.h"
@@ -134,6 +135,7 @@ private:
     std::vector<Button> buttons;
     bool running = true;
     bool loadSaveOnNextGame = false;
+    int m_leaderboardTrick = -1; // which trick's leaderboard is showing
     std::wstring playerName = L"玩家";
     SaveManager saveMgr = SaveManager("MagicTrickLog.dat");
 
@@ -146,6 +148,7 @@ private:
     void buildMenuButtons();
     void buildTrickSelectButtons();
     void buildLeaderboardButtons();
+    void buildLeaderboardTrickButtons();
     void buildPlayerStatsButtons();
 
     void drawMenu();
