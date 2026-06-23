@@ -305,8 +305,8 @@ void EasyXClassicTrick::run() {
 
         // scoring
         bool correct = (allCards2[pick] == deck.getCard(TARGET));
-        if (correct) { streak++; score += 10; }
-        else { streak = 0; score -= 5; }
+        if (correct) { streak++; score += 10; Beep(800, 100); Beep(1200, 100); }
+        else { streak = 0; score -= 5; Beep(300, 200); }
 
         // show result
         {
