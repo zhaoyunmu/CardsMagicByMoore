@@ -1,9 +1,10 @@
-#include "EasyXIMMagician.h"
+﻿#include "EasyXIMMagician.h"
 #include "EasyXUI.h"
 #include <ctime>
 
 EasyXIMMagician::EasyXIMMagician() : IMMagician() {}
 
+// 获取鼠标悬浮在哪一叠牌，返回1/2/3，无悬浮返回-1
 static int getHoveredPile(const ExMessage* msg) {
     auto cardR = EasyXGameScreen::getCardArea();
     int pileW = (WINDOW_WIDTH - 80) / 3;
@@ -16,6 +17,7 @@ static int getHoveredPile(const ExMessage* msg) {
     return -1;
 }
 
+// 检测状态栏暂停按钮点击
 bool EasyXIMMagician::checkPauseClick() {
     ExMessage msg;
     while (peekmessage(&msg, EM_MOUSE)) {
@@ -26,10 +28,11 @@ bool EasyXIMMagician::checkPauseClick() {
     return false;
 }
 
+// 弹出暂停选择界面，处理暂停后的操作，扣除暂停时长
 bool EasyXIMMagician::handlePauseEasyX(int elapsedSec) {
     time_t pauseStart = std::time(nullptr);
-    const wchar_t* btns[] = { L"Resume", L"Restart", L"Save & Exit", L"Exit (No Save)" };
-    int c = EasyXGameScreen::waitForButtonChoice(L"PAUSED", btns, 4);
+    const wchar_t* btns[] = { L"继续游戏", L"重新开始", L"保存并退出", L"不保存直接退出" };
+    int c = EasyXGameScreen::waitForButtonChoice(L"游戏已暂停", btns, 4);
     time_t pauseEnd = std::time(nullptr);
     if (c == 0) { startTime += (pauseEnd - pauseStart); return false; }
     if (c == 1) { restartRequested = true; return true; }
@@ -38,7 +41,7 @@ bool EasyXIMMagician::handlePauseEasyX(int elapsedSec) {
     return false;
 }
 
-// draw hover preview for a pile (same as classic trick)
+// 绘制悬浮牌堆预览弹窗（和原版魔术逻辑一致）
 static void drawPilePreview(const std::vector<Card<Suit, Rank>>& pile, int hoverNum) {
     int previewY = EasyXGameScreen::getPanelArea().y + 15;
     int nCards = (int)pile.size();
@@ -52,11 +55,12 @@ static void drawPilePreview(const std::vector<Card<Suit, Rank>>& pile, int hover
             EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, ss, rr, red);
     }
     wchar_t lbl[64];
-    swprintf_s(lbl, L"Pile %d (%d cards)", hoverNum, nCards);
+    swprintf_s(lbl, L"第%d叠，共%d张牌", hoverNum, nCards);
     setbkmode(TRANSPARENT); settextcolor(RGB(220, 190, 60)); settextstyle(16, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
     outtextxy(20, previewY + EasyXGameScreen::CARD_H + 5, lbl);
 }
 
+// 单轮发牌、分堆、合并逻辑，skipMerge为true代表第三轮仅展示不合并
 bool EasyXIMMagician::doRoundEasyX(int roundNum, bool skipMerge) {
     Deck<Card<Suit, Rank>> pile1(N / 3), pile2(N / 3), pile3(N / 3);
     deck.splitIntoThreePiles(pile1, pile2, pile3);
@@ -75,7 +79,7 @@ bool EasyXIMMagician::doRoundEasyX(int roundNum, bool skipMerge) {
     int totalCards = pile1.getSize() + pile2.getSize() + pile3.getSize();
     int startY = EasyXGameScreen::getCardArea().y + (EasyXGameScreen::getCardArea().h - 220) / 2;
 
-    // dealing animation
+    // 发牌动画
     std::vector<Card<Suit, Rank>> anim[3];
     for (int step = 0; step < totalCards; ++step) {
         int pi = step % 3;
@@ -84,13 +88,13 @@ bool EasyXIMMagician::doRoundEasyX(int roundNum, bool skipMerge) {
         EasyXGameScreen::drawThreePiles(anim[0], anim[1], anim[2], startY);
         int elapsed = (int)(std::time(nullptr) - startTime);
         EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak, elapsed);
-        EasyXGameScreen::drawPanel(L"Dealing...");
+        EasyXGameScreen::drawPanel(L"正在发牌……");
         FlushBatchDraw();
         Sleep(50);
         Beep(1200, 15);
     }
 
-    // round 3: skip merge, show piles + hover preview + audience info
+    // 第三轮：跳过合并，只展示三叠牌、悬浮预览、提示观众卡牌所在堆
     if (skipMerge) {
         ExMessage _msg;
         while (true) {
@@ -110,9 +114,10 @@ bool EasyXIMMagician::doRoundEasyX(int roundNum, bool skipMerge) {
 
             if (hoverPile > 0) {
                 drawPilePreview(v[hoverPile - 1], hoverPile);
-            } else {
+            }
+            else {
                 wchar_t _aud[128];
-                swprintf_s(_aud, L"Audience's card is in Pile %d. Click to continue.", audiencePile);
+                swprintf_s(_aud, L"观众选的牌在第%d叠，点击任意位置继续", audiencePile);
                 EasyXGameScreen::drawPanel(_aud);
             }
             FlushBatchDraw(); Sleep(16);
@@ -121,7 +126,7 @@ bool EasyXIMMagician::doRoundEasyX(int roundNum, bool skipMerge) {
         return true;
     }
 
-    // rounds 1-2: player clicks piles in order
+    // 第1、2轮：玩家按顺序点击三叠牌确定合并顺序
     int clickedCount = 0;
     bool pilesRemaining[3] = { true, true, true };
     int mergeOrder[3] = { 0, 0, 0 };
@@ -154,7 +159,7 @@ bool EasyXIMMagician::doRoundEasyX(int roundNum, bool skipMerge) {
             if (exitRequested) return false;
         }
 
-        // cursor check every frame (like classic trick)
+        // 每帧实时检测鼠标光标悬浮堆（和原版魔术逻辑一致）
         POINT pt; GetCursorPos(&pt); ScreenToClient(GetHWnd(), &pt);
         ExMessage curMsg; curMsg.x = pt.x; curMsg.y = pt.y;
         int curPile = getHoveredPile(&curMsg);
@@ -171,9 +176,10 @@ bool EasyXIMMagician::doRoundEasyX(int roundNum, bool skipMerge) {
 
         if (hoveredPile > 0 && pilesRemaining[hoveredPile - 1]) {
             drawPilePreview(v[hoveredPile - 1], hoveredPile);
-        } else {
+        }
+        else {
             wchar_t audMsg[128];
-            swprintf_s(audMsg, L"Audience's card is in Pile %d. Click piles: 1st=Top, 2nd=Mid, 3rd=Bot", audiencePile);
+            swprintf_s(audMsg, L"观众选的牌在第%d叠，请依次点击三叠牌：第一叠=放顶部，第二叠=中间，第三叠=底部", audiencePile);
             EasyXGameScreen::drawPanel(audMsg);
         }
 
@@ -181,7 +187,7 @@ bool EasyXIMMagician::doRoundEasyX(int roundNum, bool skipMerge) {
         Sleep(16);
     }
 
-    // merge
+    // 按玩家选择顺序合并三叠牌
     Deck<Card<Suit, Rank>> merged = piles[mergeOrder[0]] + piles[mergeOrder[1]] + piles[mergeOrder[2]];
     deck = merged;
     deckState = 0;
@@ -192,13 +198,14 @@ bool EasyXIMMagician::doRoundEasyX(int roundNum, bool skipMerge) {
     int elapsed2 = (int)(std::time(nullptr) - startTime);
     EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak, elapsed2);
     EasyXGameScreen::drawCardGrid(mergedV, 7, EasyXGameScreen::getCardArea().y + 10);
-    EasyXGameScreen::drawPanel(L"Cards merged! Click to continue...");
+    EasyXGameScreen::drawPanel(L"牌堆合并完成，点击继续……");
     FlushBatchDraw();
     { ExMessage _m; while (true) { peekmessage(&_m, EM_MOUSE); if (_m.message == WM_LBUTTONDOWN) break; Sleep(16); } }
 
     return true;
 }
 
+// 最终环节：让玩家点击观众选中的卡牌，结算对错分数
 void EasyXIMMagician::revealCardEasyX() {
     std::vector<Card<Suit, Rank>> initCards;
     for (int i = 0; i < initialDeck.getSize(); ++i)
@@ -211,7 +218,7 @@ void EasyXIMMagician::revealCardEasyX() {
         int elapsed = (int)(std::time(nullptr) - startTime);
         EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak, elapsed);
         EasyXGameScreen::drawCardGrid(initCards, 7, EasyXGameScreen::getCardArea().y + 10);
-        EasyXGameScreen::drawPanel(L"Click the card the audience chose (1-21)");
+        EasyXGameScreen::drawPanel(L"点击观众选择的那张卡牌（共1-21张）");
         FlushBatchDraw();
         while (peekmessage(&msg, EM_MOUSE)) {
             if (msg.message == WM_LBUTTONDOWN) {
@@ -219,9 +226,11 @@ void EasyXIMMagician::revealCardEasyX() {
                 if (bar == 1) {
                     if (handlePauseEasyX((int)(std::time(nullptr) - startTime))) { guess = N; break; }
                     if (exitRequested) return;
-                } else if (bar == 2) {
+                }
+                else if (bar == 2) {
                     EasyXGameScreen::toggleHideCards();
-                } else {
+                }
+                else {
                     int sy = EasyXGameScreen::getCardArea().y + 10;
                     int cols = 7, gapX = 8, gapY = 8;
                     int totalW = cols * (EasyXGameScreen::CARD_W + gapX) - gapX;
@@ -252,21 +261,24 @@ void EasyXIMMagician::revealCardEasyX() {
     setbkmode(TRANSPARENT);
     if (guessedCorrectly) {
         settextcolor(RGB(100, 220, 100)); settextstyle(32, 0, L"Microsoft YaHei", 0, 0, 0, true, false, false);
-        wchar_t res[128]; swprintf_s(res, L"CORRECT! +10  Time: %ds", elapsedSeconds); outtextxy(40, 250, res);
-    } else {
+        wchar_t res[128]; swprintf_s(res, L"猜对了！+10分 用时：%d秒", elapsedSeconds); outtextxy(40, 250, res);
+    }
+    else {
         wchar_t ss[4], rr[4]; bool red;
         EasyXGameScreen::cardToDisplay(chosenCard, ss, rr, red);
         settextcolor(RGB(220, 80, 80)); settextstyle(32, 0, L"Microsoft YaHei", 0, 0, 0, true, false, false);
-        wchar_t res[128]; swprintf_s(res, L"WRONG! -5 (Was: %s %s)", ss, rr); outtextxy(40, 250, res);
+        wchar_t res[128]; swprintf_s(res, L"猜错了！-5分 正确卡牌是：%s %s", ss, rr); outtextxy(40, 250, res);
     }
-    EasyXGameScreen::drawPanel(L"Click to continue...");
+    EasyXGameScreen::drawPanel(L"点击任意位置继续……");
     FlushBatchDraw();
     { ExMessage _m; while (true) { peekmessage(&_m, EM_MOUSE); if (_m.message == WM_LBUTTONDOWN) break; Sleep(16); } }
 }
 
+// 魔术主循环流程
 void EasyXIMMagician::run() {
     bool playing = true;
     while (playing) {
+        // 步骤0：初始化牌堆、重置计时
         if (currentStep == 0) { playCount++; initDeck(); startTime = std::time(nullptr); }
 
         if (currentStep == 0) {
@@ -280,11 +292,12 @@ void EasyXIMMagician::run() {
                     if (msg.message == WM_LBUTTONDOWN) {
                         int bar = EasyXGameScreen::handleStatusBarClick(msg);
                         if (bar == 1) {
-                            const wchar_t* btns[] = { L"Resume", L"Restart", L"Save & Exit", L"Exit (No Save)" };
-                            int c = EasyXGameScreen::waitForButtonChoice(L"PAUSED", btns, 4);
+                            const wchar_t* btns[] = { L"继续游戏", L"重新开始", L"保存并退出", L"不保存直接退出" };
+                            int c = EasyXGameScreen::waitForButtonChoice(L"游戏已暂停", btns, 4);
                             if (c == 1) { restartRequested = true; waiting = false; break; }
                             if (c >= 2) { exitRequested = true; saveRequested = (c == 2); playing = false; waiting = false; break; }
-                        } else if (bar == 2) { EasyXGameScreen::toggleHideCards(); }
+                        }
+                        else if (bar == 2) { EasyXGameScreen::toggleHideCards(); }
                         else { waiting = false; }
                     }
                 }
@@ -293,7 +306,7 @@ void EasyXIMMagician::run() {
                 int elapsed = (int)(std::time(nullptr) - startTime);
                 EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak, elapsed);
                 EasyXGameScreen::drawCardGrid(allCards, 7, EasyXGameScreen::getCardArea().y + 10);
-                EasyXGameScreen::drawPanel(L"The audience chose a card. Click to start.");
+                EasyXGameScreen::drawPanel(L"请观众记住一张卡牌，点击画面开始魔术");
                 FlushBatchDraw(); Sleep(16);
             }
             if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
@@ -301,16 +314,19 @@ void EasyXIMMagician::run() {
             currentStep = 1;
         }
 
+        // 第一轮分堆合并
         if (currentStep <= 1) {
             currentStep = 1;
             if (!doRoundEasyX(1)) { if (exitRequested) { if (saveRequested) saveGameToFile(); playing = false; break; } if (restartRequested) { restartRequested = false; currentStep = 0; continue; } }
             currentStep = 2;
         }
+        // 第二轮分堆合并
         if (currentStep <= 2) {
             currentStep = 2;
             if (!doRoundEasyX(2)) { if (exitRequested) { if (saveRequested) saveGameToFile(); playing = false; break; } if (restartRequested) { restartRequested = false; currentStep = 0; continue; } }
             currentStep = 3;
         }
+        // 第三轮仅展示不合并，进入猜卡结算
         if (currentStep <= 3) {
             currentStep = 3;
             if (!doRoundEasyX(3, true)) { if (exitRequested) { if (saveRequested) saveGameToFile(); playing = false; break; } if (restartRequested) { restartRequested = false; currentStep = 0; continue; } }
@@ -319,8 +335,9 @@ void EasyXIMMagician::run() {
             if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
         }
 
-        const wchar_t* btns[] = { L"Play Again", L"Exit" };
-        int c = EasyXGameScreen::waitForButtonChoice(guessedCorrectly ? L"Great! Play again?" : L"Try again?", btns, 2);
+        // 魔术结束弹窗选项
+        const wchar_t* btns[] = { L"再来一局", L"退出" };
+        int c = EasyXGameScreen::waitForButtonChoice(guessedCorrectly ? L"太厉害了！再来一局吗？" : L"再尝试一次？", btns, 2);
         if (c == 0) { currentStep = 0; }
         else { playing = false; }
     }
