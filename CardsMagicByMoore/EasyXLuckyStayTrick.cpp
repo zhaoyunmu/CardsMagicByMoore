@@ -381,6 +381,8 @@ void EasyXLuckyStayTrick::run() {
                 EasyXGameScreen::drawPanel(L"咒语 BELUCKY 全部念完！");
                 FlushBatchDraw(); Sleep(800);
             }
+            if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
+            if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
 
             // 最终筛选提示动画
             for (int a = 0; a < 45; ++a) { if (checkPauseClick()) { handlePauseEasyX(); if (exitRequested || restartRequested) break; }
@@ -441,6 +443,8 @@ void EasyXLuckyStayTrick::run() {
             }
 
             // 判断卡牌是否匹配，结算分数
+            if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
+            if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
             auto final = deckToVector();
             bool correct = (hasHiddenCard && final.size() > 0 && final[0] == hiddenCard);
             if (correct) { streak++; score += 10; Beep(800, 100); Beep(1200, 100); }
