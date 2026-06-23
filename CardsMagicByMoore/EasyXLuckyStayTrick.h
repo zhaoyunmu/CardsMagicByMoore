@@ -8,9 +8,11 @@ public:
     void run() override;
 
 private:
-    bool m_isTopHalf[8];
-    bool m_hiddenIsTop = true; // whether the hidden card is a top-half
+    std::vector<Card<Suit, Rank>> m_originalDeck;
+    bool m_hiddenIsTop = true;
     void initHalfTracking();
+    bool isTopHalf(int deckIdx);
+    void drawRow(const std::vector<Card<Suit, Rank>>& cards, int startY); // uses isTopHalf
     void rotateHalfTracking();
     void removeFirstHalfTracking();
     void insertAfterHalfTracking(int n, int m);
