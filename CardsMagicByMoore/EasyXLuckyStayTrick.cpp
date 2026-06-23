@@ -18,15 +18,22 @@ void EasyXLuckyStayTrick::syncTop() {
 }
 
 // 绘制半张卡牌，通过裁剪区域只显示上半段或下半段
-void EasyXLuckyStayTrick::drawHalfAt(int x, int y, int w, int h, const Card<Suit, Rank>& card, bool isTop) {
-    if (EasyXGameScreen::isHideCards()) {
-        // 隐藏模式：画牌背（不改变上下半张状态）
+void EasyXLuckyStayTrick::drawHalfAt(int x, int y, int w, int h, const Card<Suit, Rank>& card, bool isTop, bool forceShow) {
+    bool hide = EasyXGameScreen::isHideCards() && !forceShow;
+    int visibleH = h / 2 - 2;
+    if (hide) {
+        // 隐藏模式：画半张牌背（保持上下半状态，不改变m_isTop）
+        int offset = y + h / 2 + 2;
+        HRGN rgn = CreateRectRgn(x, isTop ? y : offset, x + w, isTop ? y + visibleH : offset + visibleH);
+        setcliprgn(rgn); DeleteObject(rgn);
         EasyXCardPainter::drawCardBack(x, y, w, h);
+        setcliprgn(NULL);
+        setlinecolor(RGB(70, 70, 70)); setlinestyle(PS_DASH, 1);
+        line(x, y + h / 2, x + w, y + h / 2);
         return;
     }
     wchar_t s[4], r[4]; bool red;
     EasyXGameScreen::cardToDisplay(card, s, r, red);
-    int visibleH = h / 2 - 2;
     if (isTop) {
         HRGN rgn = CreateRectRgn(x, y, x + w, y + visibleH);
         setcliprgn(rgn); DeleteObject(rgn);
@@ -75,7 +82,7 @@ bool EasyXLuckyStayTrick::checkPauseClick() {
 // 弹出暂停选择弹窗，处理暂停后的操作
 bool EasyXLuckyStayTrick::handlePauseEasyX() {
     const wchar_t* btns[] = { L"继续游戏", L"重新开始", L"保存并退出", L"不保存直接退出" };
-    int c = EasyXGameScreen::waitForButtonChoice(L"游戏已暂停", btns, 4);
+    int c = EasyXGameScreen::waitForButtonChoice(L"游戏已暂停", btns, 4); if (c == -2) return false;
     if (c == 1) { restartRequested = true; return true; }
     if (c == 2) { saveRequested = true; exitRequested = true; return true; }
     if (c == 3) { exitRequested = true; return true; }
@@ -208,7 +215,7 @@ void EasyXLuckyStayTrick::run() {
             currentStep = 2;
             { auto _v = deckToVector(); EasyXGameScreen::drawTableBackground(); EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak); drawRow(_v, EasyXGameScreen::getCardArea().y + 30); FlushBatchDraw(); }
             const wchar_t* nums[] = { L"1",L"2",L"3",L"4",L"5",L"6",L"7",L"8",L"9",L"10" };
-            int choice = -1; while (choice < 0) { choice = EasyXGameScreen::waitForButtonChoice(L"你的名字有几个字？", nums, 10); if (choice == -1) { handlePauseEasyX(); if (exitRequested || restartRequested) break; } }
+            int choice = -1; while (choice < 0) { choice = EasyXGameScreen::waitForButtonChoice(L"你的名字有几个字？", nums, 10); if (choice == -2) { auto _v = deckToVector(); EasyXGameScreen::drawTableBackground(); EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak); drawRow(_v, EasyXGameScreen::getCardArea().y + 30); FlushBatchDraw(); choice = -1; } if (choice == -1) { handlePauseEasyX(); if (exitRequested || restartRequested) break; } }
 	            if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
 	            if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
             if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
@@ -333,7 +340,7 @@ void EasyXLuckyStayTrick::run() {
             const wchar_t* genders[] = { L"男生（丢弃1张）", L"女生（丢弃2张）" };
             int gender = -1;
             while (gender < 0) {
-                gender = EasyXGameScreen::waitForButtonChoice(L"选择你的性别：", genders, 2);
+                gender = EasyXGameScreen::waitForButtonChoice(L"选择你的性别：", genders, 2); if (gender == -2) { auto _v = deckToVector(); EasyXGameScreen::drawTableBackground(); EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak); drawRow(_v, EasyXGameScreen::getCardArea().y + 30); FlushBatchDraw(); gender = -1; }
                 if (gender == -1) { handlePauseEasyX(); if (exitRequested) { if (saveRequested) saveGameToFile(); break; } if (restartRequested || exitRequested) { if (restartRequested) currentStep = 0; break; } if (exitRequested) break; }
             }
             if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
@@ -463,9 +470,9 @@ void EasyXLuckyStayTrick::run() {
             for (int rv = 0; rv < 60; ++rv) {
                 EasyXGameScreen::drawTableBackground();
                 EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
-                drawHalfAt(cx1, sy_final, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, hiddenCard, m_hiddenWasTop);
+                drawHalfAt(cx1, sy_final, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, hiddenCard, m_hiddenWasTop, true);
                 Card<Suit, Rank> lc = final.size() > 0 ? final[0] : hiddenCard;
-                drawHalfAt(cx2, sy_final, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, lc, final.size() > 0 ? m_isTop[0] : true);
+                drawHalfAt(cx2, sy_final, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, lc, final.size() > 0 ? m_isTop[0] : true, true);
                 setbkmode(TRANSPARENT);
                 if (rv < 30) {
                     settextcolor(RGB(200, 200, 200)); settextstyle(24, 0, L"Microsoft YaHei", 0, 0, 0, true, false, false);

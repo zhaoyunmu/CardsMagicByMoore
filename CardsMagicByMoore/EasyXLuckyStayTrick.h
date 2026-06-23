@@ -20,7 +20,7 @@ private:
     void animateRotateLeft(int times, int delayMs = 60);
     void animateRemoveFirst(const wchar_t* label = NULL, int delayMs = 80);
     void animateTear(int delayMs = 80);
-    void drawHalfAt(int x, int y, int w, int h, const Card<Suit, Rank>& card, bool isTop);
+    void drawHalfAt(int x, int y, int w, int h, const Card<Suit, Rank>& card, bool isTop, bool forceShow = false);
 
     bool checkPauseClick();
     bool handlePauseEasyX();
