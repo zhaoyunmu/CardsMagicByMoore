@@ -172,6 +172,7 @@ void EasyXLuckyStayTrick::animateTear(int delayMs) {
 // ---- run ----
 void EasyXLuckyStayTrick::run() {
     bool playing = true;
+    bool hiddenWasTop = true;
     while (playing) {
         if (currentStep == 0) { playCount++; initTrick(); }
         if (currentStep == 0) { animateTear(); currentStep = 2; }
@@ -239,6 +240,9 @@ void EasyXLuckyStayTrick::run() {
                     EasyXGameScreen::drawPanel(L"Hiding a card...");
                     FlushBatchDraw(); Sleep(60);
                 }
+                hiddenCard = before[0];
+                hasHiddenCard = true;
+                hiddenWasTop = m_isTop[0];
                 deck.removeFirstCard();
                 for (int i = 0; i < deck.getSize(); ++i) m_isTop[i] = m_isTop[i + 1];
                 auto after = deckToVector();
@@ -246,7 +250,7 @@ void EasyXLuckyStayTrick::run() {
                     EasyXGameScreen::drawTableBackground();
                     EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
                     drawRow(after, sy);
-                    drawHalfAt(20, WINDOW_HEIGHT - 130, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, hiddenCard, true);
+                    drawHalfAt(20, WINDOW_HEIGHT - 130, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, hiddenCard, hiddenWasTop);
                     setbkmode(TRANSPARENT); settextcolor(RGB(220, 190, 60)); settextstyle(16, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
                     outtextxy(22 + EasyXGameScreen::CARD_W, WINDOW_HEIGHT - 110, L"Hidden card - remember me!");
                     FlushBatchDraw(); Sleep(66);
@@ -354,7 +358,7 @@ void EasyXLuckyStayTrick::run() {
             for (int rv = 0; rv < 60; ++rv) {
                 EasyXGameScreen::drawTableBackground();
                 EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
-                drawHalfAt(cx1, sy_final, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, hiddenCard, true);
+                drawHalfAt(cx1, sy_final, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, hiddenCard, hiddenWasTop);
                 Card<Suit, Rank> lc = final.size() > 0 ? final[0] : hiddenCard;
                 drawHalfAt(cx2, sy_final, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, lc, final.size() > 0 ? m_isTop[0] : true);
                 setbkmode(TRANSPARENT);
