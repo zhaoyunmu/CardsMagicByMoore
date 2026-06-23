@@ -89,8 +89,7 @@ void EasyXLuckyStayTrick::waitClick() {
 // 动画：循环将首张卡牌移至牌尾，带动画刷新
 void EasyXLuckyStayTrick::animateRotateLeft(int times, int delayMs) {
     for (int t = 0; t < times; ++t) {
-        if (checkPauseClick()) { handlePauseEasyX(); if (exitRequested || restartRequested) return; }
-        Card<Suit, Rank> first = deck.getCard(0);
+               Card<Suit, Rank> first = deck.getCard(0);
         deck.removeFirstCard(); deck.addCard(first);
         int n = deck.getSize();
         bool tmp = m_isTop[0];
@@ -116,8 +115,7 @@ void EasyXLuckyStayTrick::animateRemoveFirst(const wchar_t* label, int delayMs) 
     int tw = n * (EasyXGameScreen::CARD_W + 8) - 8;
     int sx = (WINDOW_WIDTH - tw) / 2; if (sx < 10) sx = 10;
     for (float ft = 0; ft <= 1.0f; ft += 0.15f) {
-        if (checkPauseClick()) { handlePauseEasyX(); if (exitRequested || restartRequested) return; }
-        EasyXGameScreen::drawTableBackground();
+               EasyXGameScreen::drawTableBackground();
         EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
         int cx = sx;
         for (int i = 1; i < n; ++i) {
@@ -160,8 +158,7 @@ void EasyXLuckyStayTrick::animateTear(int delayMs) {
     FlushBatchDraw(); Sleep(1200);
     auto deckCards = deckToVector();
     for (float ft = 0; ft <= 1.0f; ft += 0.1f) {
-        if (checkPauseClick()) { handlePauseEasyX(); if (exitRequested || restartRequested) return; }
-        EasyXGameScreen::drawTableBackground();
+               EasyXGameScreen::drawTableBackground();
         EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
         for (int i = 0; i < n4; ++i) {
             int cx = sx4 + i * (EasyXGameScreen::CARD_W + 8), cy = startY;
@@ -208,7 +205,9 @@ void EasyXLuckyStayTrick::run() {
         if (currentStep <= 2) {
             currentStep = 2;
             const wchar_t* nums[] = { L"1",L"2",L"3",L"4",L"5",L"6",L"7",L"8",L"9",L"10" };
-            int choice = EasyXGameScreen::waitForButtonChoice(L"你的名字有几个字？", nums, 10);
+            int choice = EasyXGameScreen::waitForButtonChoice(L"你的名字有几个字？", nums, 10); if (choice == -1) { handlePauseEasyX(); }
+	            if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
+	            if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
             if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
             if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
             // 提示动画：即将执行移牌操作
@@ -489,4 +488,18 @@ void EasyXLuckyStayTrick::run() {
             else { playing = false; }
         }
     }
+}
+
+bool EasyXLuckyStayTrick::saveGame(GameState& state) const {
+    LuckyStayTrick::saveGame(state);
+    int enc = 0;
+    for (int i = 0; i < 8; ++i) if (m_isTop[i]) enc |= (1 << i);
+    state.shuffleCount = enc;
+    return true;
+}
+bool EasyXLuckyStayTrick::loadGame(const GameState& state) {
+    LuckyStayTrick::loadGame(state);
+    int enc = state.shuffleCount;
+    for (int i = 0; i < 8; ++i) m_isTop[i] = (enc & (1 << i)) != 0;
+    return true;
 }

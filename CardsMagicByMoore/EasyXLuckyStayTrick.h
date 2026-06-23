@@ -7,6 +7,8 @@ class EasyXLuckyStayTrick : public LuckyStayTrick {
 public:
     EasyXLuckyStayTrick();
     void run() override;
+    bool saveGame(GameState& state) const override;
+    bool loadGame(const GameState& state) override;
 
 private:
     bool m_isTop[8]; // track top-half status for cards 0..size-1

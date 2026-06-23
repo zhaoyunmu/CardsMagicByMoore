@@ -347,6 +347,9 @@ int EasyXGameScreen::waitForButtonChoice(const wchar_t* message,
                 }
             }
             if (msg.message == WM_LBUTTONDOWN) {
+                int sc = handleStatusBarClick(msg);
+                if (sc == 1) return -1; // pause
+                if (sc == 2) { toggleHideCards(); continue; }
                 for (int i = 0; i < btnCount; ++i) {
                     int bx = startX + i * (btnW + 15);
                     if (msg.x >= bx && msg.x <= bx + btnW && msg.y >= btnY && msg.y <= btnY + btnH) {
