@@ -28,8 +28,14 @@ bool EasyXIMMagician::checkPauseClick() {
 }
 
 bool EasyXIMMagician::handlePauseEasyX(int elapsedSec) {
+    time_t pauseStart = std::time(nullptr);
     const wchar_t* btns[] = { L"Resume", L"Restart", L"Save & Exit", L"Exit (No Save)" };
     int c = EasyXGameScreen::waitForButtonChoice(L"PAUSED", btns, 4);
+    time_t pauseEnd = std::time(nullptr);
+    if (c == 0) { // resume -> adjust startTime to freeze timer during pause
+        startTime += (pauseEnd - pauseStart);
+        return false;
+    }
     if (c == 1) { restartRequested = true; return true; }
     if (c == 2) {
         pauseElapsed = elapsedSec;
@@ -92,20 +98,6 @@ bool EasyXIMMagician::doRoundEasyX(int roundNum, bool skipMerge) {
         return true;
     }
 
-    // show audience announcement: which pile has their card
-    {
-        EasyXGameScreen::drawTableBackground();
-        EasyXGameScreen::drawThreePiles(v[0], v[1], v[2], startY);
-        int elapsed = (int)(std::time(nullptr) - startTime);
-        EasyXGameScreen::drawStatusBar(
-            std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak, elapsed);
-        wchar_t audMsg[128];
-        swprintf_s(audMsg, L"The audience says: MY CARD IS IN PILE %d!", audiencePile);
-        EasyXGameScreen::drawPanel(audMsg);
-        FlushBatchDraw();
-        { ExMessage _m; while (true) { peekmessage(&_m, EM_MOUSE); if (_m.message == WM_LBUTTONDOWN) break; Sleep(16); } }
-    }
-
     // player clicks piles in order: 1st->top, 2nd->mid, 3rd->bottom
     int clickedCount = 0;
     bool pilesRemaining[3] = { true, true, true };
@@ -153,8 +145,27 @@ bool EasyXIMMagician::doRoundEasyX(int roundNum, bool skipMerge) {
         EasyXGameScreen::drawStatusBar(
             std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak, elapsed);
 
-        const wchar_t* instr = L"Click piles in order: 1st = Top, 2nd = Middle, 3rd = Bottom";
-        EasyXGameScreen::drawPanel(instr);
+        wchar_t audMsg[128];
+        swprintf_s(audMsg, L"Audience's card is in Pile %d. Click piles: 1st=Top, 2nd=Mid, 3rd=Bot", audiencePile);
+        EasyXGameScreen::drawPanel(audMsg);
+
+        // hover pile preview (show cards at bottom of card area)
+        if (hoveredPile > 0 && pilesRemaining[hoveredPile - 1]) {
+            int pi = hoveredPile - 1;
+            int previewY = EasyXGameScreen::getCardArea().y + EasyXGameScreen::getCardArea().h - 100;
+            int nCards = (int)v[pi].size();
+            int bigW = EasyXGameScreen::CARD_W;
+            int bigH = EasyXGameScreen::CARD_H;
+            int totalW = nCards * (bigW + 6) - 6;
+            int sx = (WINDOW_WIDTH - totalW) / 2;
+            if (sx < 10) sx = 10;
+            for (int k = 0; k < nCards; ++k) {
+                wchar_t s[4], r[4]; bool red;
+                EasyXGameScreen::cardToDisplay(v[pi][k], s, r, red);
+                EasyXCardPainter::drawCard(sx + k * (bigW + 6), previewY, bigW - 10, bigH - 10, s, r, red);
+            }
+        }
+
         FlushBatchDraw();
         Sleep(16);
     }
@@ -339,7 +350,7 @@ void EasyXIMMagician::run() {
         const wchar_t* btns[] = { L"Play Again", L"Exit" };
         int c = EasyXGameScreen::waitForButtonChoice(
             guessedCorrectly ? L"Great! Play again?" : L"Try again?", btns, 2);
-        if (c == 1) { currentStep = 0; }
+        if (c == 0) { currentStep = 0; }
         else { playing = false; }
     }
 }
