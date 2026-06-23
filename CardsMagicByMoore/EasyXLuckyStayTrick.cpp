@@ -10,12 +10,15 @@ void EasyXLuckyStayTrick::initHalfTracking() {
     for (int i = 0; i < 8; ++i) m_isTopHalf[i] = (i < 4);
 }
 void EasyXLuckyStayTrick::rotateHalfTracking() {
+    int n = deck.getSize();
+    if (n <= 1) return;
     bool first = m_isTopHalf[0];
-    for (int i = 0; i < 7; ++i) m_isTopHalf[i] = m_isTopHalf[i + 1];
-    m_isTopHalf[7] = first;
+    for (int i = 0; i < n - 1; ++i) m_isTopHalf[i] = m_isTopHalf[i + 1];
+    m_isTopHalf[n - 1] = first;
 }
 void EasyXLuckyStayTrick::removeFirstHalfTracking() {
-    for (int i = 0; i < 7; ++i) m_isTopHalf[i] = m_isTopHalf[i + 1];
+    int n = deck.getSize();
+    for (int i = 0; i < n - 1; ++i) m_isTopHalf[i] = m_isTopHalf[i + 1];
 }
 void EasyXLuckyStayTrick::insertAfterHalfTracking(int n, int m) {
     bool tmp[8]; int sz = deck.getSize();
