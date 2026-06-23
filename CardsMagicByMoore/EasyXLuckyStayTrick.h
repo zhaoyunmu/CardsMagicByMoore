@@ -8,21 +8,19 @@ public:
     void run() override;
 
 private:
-    // draw card row (half-cards, centered)
-    void drawHalfCardRow(const std::vector<Card<Suit, Rank>>& cards, int startY);
-    // animated: move first card to end (n times)
-    void animateRotateLeft(int times, const wchar_t* label, int delayMs = 60);
-    // animated: remove first card (fly away)
-    void animateRemoveFirst(const wchar_t* label, int delayMs = 80);
-    // animated: insert first n cards after position m
-    void animateInsertAfter(int n, int m, int delayMs = 60);
-    // animated: show tearing (4 -> 8)
-    void animateTear(int delayMs = 80);
-    // get vector from deck
+    bool m_isTopHalf[8];
+    void initHalfTracking();
+    void rotateHalfTracking();
+    void removeFirstHalfTracking();
+    void insertAfterHalfTracking(int n, int m);
+
     std::vector<Card<Suit, Rank>> deckToVector();
-    // pause
+    void drawHalfCardRow(const std::vector<Card<Suit, Rank>>& cards, int startY);
+    void animateRotateLeft(int times, int delayMs = 60);
+    void animateRemoveFirst(const wchar_t* label, int delayMs = 80);
+    void animateTear(int delayMs = 80);
+
     bool checkPauseClick();
     bool handlePauseEasyX();
-    // wait for click
     static void waitClick();
 };
