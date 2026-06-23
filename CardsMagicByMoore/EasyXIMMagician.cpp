@@ -73,8 +73,8 @@ bool EasyXIMMagician::doRoundEasyX(int roundNum, bool skipMerge) {
             std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak, elapsed);
         EasyXGameScreen::drawPanel(L"Dealing...");
         FlushBatchDraw();
-        Sleep(80);
-        Beep(1200, 20);
+        Sleep(50);
+        Beep(1200, 15);
     }
 
     // round 3: skip merge, just show info
@@ -92,8 +92,21 @@ bool EasyXIMMagician::doRoundEasyX(int roundNum, bool skipMerge) {
         return true;
     }
 
+    // show audience announcement: which pile has their card
+    {
+        EasyXGameScreen::drawTableBackground();
+        EasyXGameScreen::drawThreePiles(v[0], v[1], v[2], startY);
+        int elapsed = (int)(std::time(nullptr) - startTime);
+        EasyXGameScreen::drawStatusBar(
+            std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak, elapsed);
+        wchar_t audMsg[128];
+        swprintf_s(audMsg, L"The audience says: MY CARD IS IN PILE %d!", audiencePile);
+        EasyXGameScreen::drawPanel(audMsg);
+        FlushBatchDraw();
+        { ExMessage _m; while (true) { peekmessage(&_m, EM_MOUSE); if (_m.message == WM_LBUTTONDOWN) break; Sleep(16); } }
+    }
+
     // player clicks piles in order: 1st->top, 2nd->mid, 3rd->bottom
-    // show 3 piles + 3 merge-position buttons
     int clickedCount = 0;
     bool pilesRemaining[3] = { true, true, true };
     int mergeOrder[3] = { 0, 0, 0 }; // which pile goes to top/mid/bottom
@@ -153,14 +166,14 @@ bool EasyXIMMagician::doRoundEasyX(int roundNum, bool skipMerge) {
     deck = merged;
     deckState = 0;
 
-    // show merged result briefly
+    // show merged result briefly (all cards in grid)
     std::vector<Card<Suit, Rank>> mergedV;
     for (int i = 0; i < deck.getSize(); ++i) mergedV.push_back(deck.getCard(i));
     EasyXGameScreen::drawTableBackground();
     int elapsed2 = (int)(std::time(nullptr) - startTime);
     EasyXGameScreen::drawStatusBar(
         std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak, elapsed2);
-    EasyXGameScreen::drawCardRow(mergedV, EasyXGameScreen::getCardArea().y + 20);
+    EasyXGameScreen::drawCardGrid(mergedV, 7, EasyXGameScreen::getCardArea().y + 10);
     EasyXGameScreen::drawPanel(L"Cards merged! Click to continue...");
     FlushBatchDraw();
     { ExMessage _m; while (true) { peekmessage(&_m, EM_MOUSE); if (_m.message == WM_LBUTTONDOWN) break; Sleep(16); } }
