@@ -83,17 +83,44 @@ bool EasyXIMMagician::doRoundEasyX(int roundNum, bool skipMerge) {
         Beep(1200, 15);
     }
 
-    // round 3: skip merge, just show info
+    // round 3: skip merge, show piles with hover preview
     if (skipMerge) {
-        // brief info that round 3 has no merge
-        EasyXGameScreen::drawTableBackground();
-        EasyXGameScreen::drawThreePiles(v[0], v[1], v[2], startY);
-        int elapsed = (int)(std::time(nullptr) - startTime);
-        EasyXGameScreen::drawStatusBar(
-            std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak, elapsed);
-        EasyXGameScreen::drawPanel(L"Round 3 - No merge needed. Click to continue...");
-        FlushBatchDraw();
-        { ExMessage _m; while (true) { peekmessage(&_m, EM_MOUSE); if (_m.message == WM_LBUTTONDOWN) break; Sleep(16); } }
+        ExMessage _msg;
+        while (true) {
+            int hoverPile = -1;
+            while (peekmessage(&_msg, EM_MOUSE)) {
+                if (_msg.message == WM_MOUSEMOVE) hoverPile = getHoveredPile(&_msg);
+                if (_msg.message == WM_LBUTTONDOWN) { deckState = 0; return true; }
+            }
+            // cursor check every frame
+            POINT _pt; GetCursorPos(&_pt); ScreenToClient(GetHWnd(), &_pt);
+            ExMessage _cm; _cm.x = _pt.x; _cm.y = _pt.y;
+            int cp = getHoveredPile(&_cm); if (cp > 0) hoverPile = cp;
+
+            EasyXGameScreen::drawTableBackground();
+            EasyXGameScreen::drawThreePiles(v[0], v[1], v[2], startY);
+            int _el = (int)(std::time(nullptr) - startTime);
+            EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak, _el);
+
+            if (hoverPile > 0) {
+                int pi = hoverPile - 1;
+                int py = EasyXGameScreen::getPanelArea().y + 15;
+                int nc = (int)v[pi].size();
+                int tw = nc * (EasyXGameScreen::CARD_W + 6) - 6;
+                int sx2 = (WINDOW_WIDTH - tw) / 2; if (sx2 < 10) sx2 = 10;
+                for (int k = 0; k < nc; ++k) {
+                    wchar_t s2[4], r2[4]; bool rd;
+                    EasyXGameScreen::cardToDisplay(v[pi][k], s2, r2, rd);
+                    EasyXCardPainter::drawCard(sx2 + k * (EasyXGameScreen::CARD_W + 6), py, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, s2, r2, rd);
+                }
+                wchar_t lb[64]; swprintf_s(lb, L"Pile %d (%d cards) - click anywhere to continue", hoverPile, nc);
+                setbkmode(TRANSPARENT); settextcolor(RGB(220, 190, 60)); settextstyle(16, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
+                outtextxy(20, py + EasyXGameScreen::CARD_H + 5, lb);
+            } else {
+                EasyXGameScreen::drawPanel(L"Point to a pile to preview - Click to continue");
+            }
+            FlushBatchDraw(); Sleep(16);
+        }
         deckState = 0;
         return true;
     }
