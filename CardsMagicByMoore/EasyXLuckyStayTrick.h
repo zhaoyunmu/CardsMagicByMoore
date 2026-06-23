@@ -12,6 +12,7 @@ public:
 
 private:
     bool m_isTop[8]; // track top-half status for cards 0..size-1
+    bool m_hiddenWasTop = true; // track hidden card's half
     void syncTop();  // recalculate m_isTop from current deck
     void drawRow(const std::vector<Card<Suit, Rank>>& cards, int startY);
 

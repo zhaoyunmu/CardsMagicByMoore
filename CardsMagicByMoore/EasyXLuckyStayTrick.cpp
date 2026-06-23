@@ -191,7 +191,7 @@ void EasyXLuckyStayTrick::animateTear(int delayMs) {
 // ---- 魔术主运行流程 ----
 void EasyXLuckyStayTrick::run() {
     bool playing = true;
-    bool hiddenWasTop = true;
+    m_hiddenWasTop = true;
     while (playing) {
         // 步骤0：初始化魔术并执行撕裂卡牌动画
         if (currentStep == 0) { playCount++; initTrick(); }
@@ -204,6 +204,7 @@ void EasyXLuckyStayTrick::run() {
         // 流程阶段：输入名字长度、移牌、插入卡牌、隐藏目标卡牌
         if (currentStep <= 2) {
             currentStep = 2;
+            { auto _v = deckToVector(); EasyXGameScreen::drawTableBackground(); EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak); drawRow(_v, EasyXGameScreen::getCardArea().y + 30); FlushBatchDraw(); }
             const wchar_t* nums[] = { L"1",L"2",L"3",L"4",L"5",L"6",L"7",L"8",L"9",L"10" };
             int choice = -1; while (choice < 0) { choice = EasyXGameScreen::waitForButtonChoice(L"你的名字有几个字？", nums, 10); if (choice == -1) { handlePauseEasyX(); if (exitRequested || restartRequested) break; } }
 	            if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
@@ -297,7 +298,7 @@ void EasyXLuckyStayTrick::run() {
                 }
                 hiddenCard = before[0];
                 hasHiddenCard = true;
-                hiddenWasTop = m_isTop[0];
+                m_hiddenWasTop= m_isTop[0];
                 deck.removeFirstCard();
                 for (int i = 0; i < deck.getSize(); ++i) m_isTop[i] = m_isTop[i + 1];
                 auto after = deckToVector();
@@ -305,7 +306,7 @@ void EasyXLuckyStayTrick::run() {
                     EasyXGameScreen::drawTableBackground();
                     EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
                     drawRow(after, sy);
-                    drawHalfAt(20, WINDOW_HEIGHT - 130, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, hiddenCard, hiddenWasTop);
+                    drawHalfAt(20, WINDOW_HEIGHT - 130, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, hiddenCard, m_hiddenWasTop);
                     setbkmode(TRANSPARENT); settextcolor(RGB(220, 190, 60)); settextstyle(16, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
                     outtextxy(22 + EasyXGameScreen::CARD_W, WINDOW_HEIGHT - 110, L"已隐藏卡牌——记住它！");
                     FlushBatchDraw(); Sleep(66);
@@ -460,7 +461,7 @@ void EasyXLuckyStayTrick::run() {
             for (int rv = 0; rv < 60; ++rv) {
                 EasyXGameScreen::drawTableBackground();
                 EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
-                drawHalfAt(cx1, sy_final, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, hiddenCard, hiddenWasTop);
+                drawHalfAt(cx1, sy_final, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, hiddenCard, m_hiddenWasTop);
                 Card<Suit, Rank> lc = final.size() > 0 ? final[0] : hiddenCard;
                 drawHalfAt(cx2, sy_final, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, lc, final.size() > 0 ? m_isTop[0] : true);
                 setbkmode(TRANSPARENT);
@@ -500,6 +501,7 @@ bool EasyXLuckyStayTrick::saveGame(GameState& state) const {
     LuckyStayTrick::saveGame(state);
     int enc = 0;
     for (int i = 0; i < 8; ++i) if (m_isTop[i]) enc |= (1 << i);
+    if (m_hiddenWasTop) enc |= 0x100;
     state.shuffleCount = enc;
     return true;
 }
@@ -507,5 +509,6 @@ bool EasyXLuckyStayTrick::loadGame(const GameState& state) {
     LuckyStayTrick::loadGame(state);
     int enc = state.shuffleCount;
     for (int i = 0; i < 8; ++i) m_isTop[i] = (enc & (1 << i)) != 0;
+    m_hiddenWasTop = (enc & 0x100) != 0;
     return true;
 }
