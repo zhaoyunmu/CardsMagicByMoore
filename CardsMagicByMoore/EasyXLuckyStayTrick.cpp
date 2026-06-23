@@ -205,11 +205,13 @@ void EasyXLuckyStayTrick::run() {
         if (currentStep <= 2) {
             currentStep = 2;
             const wchar_t* nums[] = { L"1",L"2",L"3",L"4",L"5",L"6",L"7",L"8",L"9",L"10" };
-            int choice = EasyXGameScreen::waitForButtonChoice(L"你的名字有几个字？", nums, 10); if (choice == -1) { handlePauseEasyX(); }
+            int choice = -1; while (choice < 0) { choice = EasyXGameScreen::waitForButtonChoice(L"你的名字有几个字？", nums, 10); if (choice == -1) { handlePauseEasyX(); if (exitRequested || restartRequested) break; } }
 	            if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
 	            if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
             if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
             if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
+            // draw screen before animation
+            { auto _v = deckToVector(); EasyXGameScreen::drawTableBackground(); EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak); drawRow(_v, EasyXGameScreen::getCardArea().y + 30); FlushBatchDraw(); }
             // 提示动画：即将执行移牌操作
             for (int a = 0; a < 30; ++a) { if (checkPauseClick()) { handlePauseEasyX(); if (exitRequested || restartRequested) break; }
                 EasyXGameScreen::drawTableBackground();
@@ -326,8 +328,12 @@ void EasyXLuckyStayTrick::run() {
                 FlushBatchDraw(); Sleep(66);
             }
             const wchar_t* genders[] = { L"男生（丢弃1张）", L"女生（丢弃2张）" };
-            int gender = EasyXGameScreen::waitForButtonChoice(L"选择你的性别：", genders, 2);
-            if (exitRequested) { if (saveRequested) saveGameToFile(); break; }
+            int gender = -1;
+            while (gender < 0) {
+                gender = EasyXGameScreen::waitForButtonChoice(L"选择你的性别：", genders, 2);
+                if (gender == -1) { handlePauseEasyX(); if (exitRequested) { if (saveRequested) saveGameToFile(); break; } if (restartRequested) { restartRequested = false; currentStep = 0; break; } }
+            }
+            if (exitRequested || restartRequested) { if (exitRequested && saveRequested) saveGameToFile(); break; }
             if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
             int discard = (gender == 0) ? 1 : 2;
             for (int i = 0; i < discard; ++i)
