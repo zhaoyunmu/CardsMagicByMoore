@@ -19,23 +19,25 @@ void EasyXLuckyStayTrick::syncTop() {
 
 // 绘制半张卡牌，通过裁剪区域只显示上半段或下半段
 void EasyXLuckyStayTrick::drawHalfAt(int x, int y, int w, int h, const Card<Suit, Rank>& card, bool isTop) {
+    if (EasyXGameScreen::isHideCards()) {
+        // 隐藏模式：画牌背（不改变上下半张状态）
+        EasyXCardPainter::drawCardBack(x, y, w, h);
+        return;
+    }
     wchar_t s[4], r[4]; bool red;
     EasyXGameScreen::cardToDisplay(card, s, r, red);
     int visibleH = h / 2 - 2;
     if (isTop) {
-        // 裁剪区域：仅保留卡牌上半部分
         HRGN rgn = CreateRectRgn(x, y, x + w, y + visibleH);
         setcliprgn(rgn); DeleteObject(rgn);
     }
     else {
-        // 裁剪区域：仅保留卡牌下半部分
         int offset = y + h / 2 + 2;
         HRGN rgn = CreateRectRgn(x, offset, x + w, offset + visibleH);
         setcliprgn(rgn); DeleteObject(rgn);
     }
     EasyXCardPainter::drawCard(x, y, w, h, s, r, red);
     setcliprgn(NULL);
-    // 绘制卡牌中间分割虚线
     setlinecolor(RGB(70, 70, 70)); setlinestyle(PS_DASH, 1);
     line(x, y + h / 2, x + w, y + h / 2);
 }
@@ -334,8 +336,8 @@ void EasyXLuckyStayTrick::run() {
                 gender = EasyXGameScreen::waitForButtonChoice(L"选择你的性别：", genders, 2);
                 if (gender == -1) { handlePauseEasyX(); if (exitRequested) { if (saveRequested) saveGameToFile(); break; } if (restartRequested || exitRequested) { if (restartRequested) currentStep = 0; break; } if (exitRequested) break; }
             }
-            if (exitRequested || gender < 0) { if (exitRequested && saveRequested) saveGameToFile(); break; }
             if (restartRequested) { restartRequested = false; currentStep = 0; continue; }
+            if (exitRequested || gender < 0) { if (exitRequested && saveRequested) saveGameToFile(); break; }
             int discard = (gender == 0) ? 1 : 2;
             for (int i = 0; i < discard; ++i)
                 animateRemoveFirst(gender == 0 ? L"男生！丢弃1张卡牌……" : L"女生！丢弃2张卡牌……");
