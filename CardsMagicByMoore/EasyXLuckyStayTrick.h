@@ -8,8 +8,8 @@ public:
     void run() override;
 
 private:
-    // draw card row centered (always at middle of card area)
-    void drawCenteredRow(const std::vector<Card<Suit, Rank>>& cards, int startY);
+    // draw card row (half-cards, centered)
+    void drawHalfCardRow(const std::vector<Card<Suit, Rank>>& cards, int startY);
     // animated: move first card to end (n times)
     void animateRotateLeft(int times, const wchar_t* label, int delayMs = 60);
     // animated: remove first card (fly away)
