@@ -4,7 +4,7 @@
 #include "Card.h"
 
 class LuckyStayTrick : public MagicTrick {
-private:
+protected:
     static const int N = 8;
 
     Deck<Card<Suit, Rank>> deck;

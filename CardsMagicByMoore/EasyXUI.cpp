@@ -1111,8 +1111,10 @@ void EasyXUI::handleTrickSelectMouse(const ExMessage& msg) {
                     {15, 7, 5}, {21, 10, 7}, {27, 13, 9}, {21, 10, 7}
                 };
                 MagicTrick* trick = nullptr;
-                if (i < 4)
+                if (i < 3)
                     trick = new EasyXClassicTrick(cParams[i][0], cParams[i][1], cParams[i][2], TRICK_TYPES[i]);
+                else if (i == 3)
+                    trick = new EasyXLuckyStayTrick();
                 else
                     trick = new EasyXIMMagician();
 
@@ -1212,8 +1214,10 @@ void EasyXUI::handlePlayerStatsMouse(const ExMessage& msg) {
                     {15, 7, 5}, {21, 10, 7}, {27, 13, 9}, {21, 10, 7}
                 };
                 MagicTrick* trick = nullptr;
-                if (idx < 4)
+                if (idx < 3)
                     trick = new EasyXClassicTrick(cParams[idx][0], cParams[idx][1], cParams[idx][2], TRICK_TYPES[idx]);
+                else if (idx == 3)
+                    trick = new EasyXLuckyStayTrick();
                 else
                     trick = new EasyXIMMagician();
                 trick->setPlayerName(ws2s(playerName));
