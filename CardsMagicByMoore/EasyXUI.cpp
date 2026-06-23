@@ -585,10 +585,10 @@ void EasyXUI::buildLeaderboardButtons() {
 // 排行榜详情页：保留5个类型按钮 + 返回主菜单
 void EasyXUI::buildLeaderboardTrickButtons() {
     buttons.clear();
-    int bw = 150, bh = 40;
-    int startX = (WINDOW_WIDTH - bw * 5 - 60) / 2;
-    int startY = 87;
-    int gap = 15;
+    int bw = 155, bh = 46;
+    int startX = (WINDOW_WIDTH - bw * 5 - 70) / 2;
+    int startY = 82;
+    int gap = 17;
     std::wstring labels[] = { _T("15张"), _T("21张"), _T("27张"), _T("好运留下"), _T("魔术师") };
     for (int i = 0; i < 5; ++i) {
         buttons.emplace_back(startX + i * (bw + gap), startY, bw, bh, labels[i]);
@@ -813,7 +813,7 @@ void EasyXUI::drawLeaderboardTrick() {
         solidroundrect(buttons[i].x, buttons[i].y, buttons[i].x + buttons[i].w, buttons[i].y + buttons[i].h, 6, 6);
         roundrect(buttons[i].x, buttons[i].y, buttons[i].x + buttons[i].w, buttons[i].y + buttons[i].h, 6, 6);
         settextcolor(selected ? RGB(255, 220, 100) : (hovered ? RGB(220, 220, 220) : RGB(200, 200, 200)));
-        settextstyle(selected ? 17 : 16, 0, _T("微软雅黑"), 0, 0, 0, selected ? true : false, false, false);
+        settextstyle(selected ? 20 : 18, 0, _T("微软雅黑"), 0, 0, 0, selected ? true : false, false, false);
         int tw = textwidth(buttons[i].text.c_str());
         outtextxy(buttons[i].x + (buttons[i].w - tw) / 2, buttons[i].y + 10, buttons[i].text.c_str());
     }
@@ -837,11 +837,11 @@ void EasyXUI::drawLeaderboardTrick() {
 
     // column headers - centered layout
     int colX[] = { 80, 270, 420, 550, 700 };
-    int rowH = 42;
-    int startY = 185;
+    int rowH = 48;
+    int startY = 188;
 
     settextcolor(RGB(200, 180, 100));
-    settextstyle(20, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
+    settextstyle(22, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
     const wchar_t* headers[] = { L"Rank", L"Player", L"Score", L"Played", L"Best Streak" };
     for (int c = 0; c < 5; ++c) {
         outtextxy(colX[c], startY, headers[c]);
@@ -849,21 +849,21 @@ void EasyXUI::drawLeaderboardTrick() {
     // header underline
     setlinecolor(RGB(60, 90, 120));
     setlinestyle(PS_SOLID, 1);
-    line(60, startY + 32, WINDOW_WIDTH - 60, startY + 32);
+    line(60, startY + 34, WINDOW_WIDTH - 60, startY + 34);
 
     // data rows (top 10)
     int n = (std::min)((int)recs.size(), 10);
     for (int r = 0; r < n; ++r) {
-        int y = startY + 44 + r * rowH;
+        int y = startY + 46 + r * rowH;
         // alternate row background
         if (r % 2 == 0) {
             setfillcolor(RGB(30, 55, 75));
-            solidrectangle(60, y - 4, WINDOW_WIDTH - 60, y + rowH - 8);
+            solidrectangle(60, y - 4, WINDOW_WIDTH - 60, y + rowH - 4);
         }
         // highlight top 3
         COLORREF rankColor = (r == 0) ? RGB(255, 200, 50) : (r == 1) ? RGB(200, 200, 200) : (r == 2) ? RGB(180, 140, 80) : TEXT_WHITE;
         settextcolor(rankColor);
-        settextstyle(r < 3 ? 20 : 18, 0, _T("微软雅黑"), 0, 0, 0, r < 3 ? true : false, false, false);
+        settextstyle(r < 3 ? 22 : 20, 0, _T("微软雅黑"), 0, 0, 0, r < 3 ? true : false, false, false);
         // rank
         std::wstring rankStr = (r < 3) ? std::wstring(L"#") + std::to_wstring(r + 1) : std::to_wstring(r + 1);
         outtextxy(colX[0], y, rankStr.c_str());
@@ -1032,9 +1032,10 @@ void EasyXUI::handleMenuMouse(const ExMessage& msg) {
                 buildPlayerStatsButtons();
                 break;
 
-            case 2: // 排行榜
-                setState(UIState::LEADERBOARD);
-                buildLeaderboardButtons();
+            case 2: // 排行榜 - 直接进入15张牌排行榜
+                m_leaderboardTrick = 0;
+                setState(UIState::LEADERBOARD_TRICK);
+                buildLeaderboardTrickButtons();
                 break;
 
             case 3: { // 切换玩家
@@ -1179,9 +1180,9 @@ void EasyXUI::handleLeaderboardTrickMouse(const ExMessage& msg) {
                 m_leaderboardTrick = (int)i;
                 buildLeaderboardTrickButtons();
             } else {
-                // back to leaderboard menu
-                setState(UIState::LEADERBOARD);
-                buildLeaderboardButtons();
+                // back to main menu
+                setState(UIState::MENU);
+                buildMenuButtons();
             }
             break;
         }
