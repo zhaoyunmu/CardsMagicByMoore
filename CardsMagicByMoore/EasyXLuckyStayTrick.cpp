@@ -254,25 +254,24 @@ void EasyXLuckyStayTrick::run() {
             {
                 auto before4 = deckToVector();
                 int sy4 = EasyXGameScreen::getCardArea().y + 30;
+                m_hiddenIsTop = m_isTopHalf[0];
                 Card<Suit, Rank> firstCard = deck.getCard(0);
-                // animate 3 seconds of fly-away to bottom-left
+                // animate moving to bottom-left corner (stay on screen)
                 for (float ft = 0; ft <= 1.0f; ft += 0.05f) {
                     EasyXGameScreen::drawTableBackground();
                     EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
                     int n4b = (int)before4.size();
                     int tw4 = n4b * (EasyXGameScreen::CARD_W + 8) - 8;
                     int sx4 = (WINDOW_WIDTH - tw4) / 2; if (sx4 < 10) sx4 = 10;
-                    // draw remaining cards
                     for (int ii = 1; ii < n4b; ++ii) {
                         drawHalfCardAt(sx4 + ii * (EasyXGameScreen::CARD_W + 8), sy4,
                             EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, before4[ii],
                             ii < 8 ? m_isTopHalf[ii] : true);
                     }
-                    // first card flies to bottom-left
                     int fx = (int)((sx4) * (1 - ft) + 40 * ft);
-                    int fy = (int)(sy4 * (1 - ft) + (WINDOW_HEIGHT - 120) * ft);
+                    int fy = (int)(sy4 * (1 - ft) + (WINDOW_HEIGHT - 130) * ft);
                     drawHalfCardAt(fx, fy, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, before4[0],
-                        m_isTopHalf[0]);
+                        m_hiddenIsTop);
                     EasyXGameScreen::drawPanel(L"Hiding a card...");
                     FlushBatchDraw(); Sleep(60);
                 }
@@ -280,17 +279,15 @@ void EasyXLuckyStayTrick::run() {
                 step4_hideCard();
                 removeFirstHalfTracking();
                 auto after4 = deckToVector();
-                // show final state with hidden card at bottom-left
+                // show final state with hidden half-card at bottom-left
                 for (int pause = 0; pause < 30; ++pause) {
                     EasyXGameScreen::drawTableBackground();
                     EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
                     drawHalfCardRow(after4, sy4);
-                    wchar_t ss[4], rr[4]; bool red;
-                    EasyXGameScreen::cardToDisplay(hiddenCard, ss, rr, red);
-                    // draw hidden card at bottom-left corner
-                    EasyXCardPainter::drawCard(20, WINDOW_HEIGHT - 140, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, ss, rr, red);
+                    drawHalfCardAt(20, WINDOW_HEIGHT - 130, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H,
+                        hiddenCard, m_hiddenIsTop);
                     setbkmode(TRANSPARENT); settextcolor(RGB(220, 190, 60)); settextstyle(16, 0, L"Microsoft YaHei", 0, 0, 0, false, false, false);
-                    outtextxy(22 + EasyXGameScreen::CARD_W, WINDOW_HEIGHT - 120, L"Hidden card - remember me!");
+                    outtextxy(22 + EasyXGameScreen::CARD_W, WINDOW_HEIGHT - 110, L"Hidden card - remember me!");
                     FlushBatchDraw(); Sleep(66);
                 }
             }
@@ -394,23 +391,51 @@ void EasyXLuckyStayTrick::run() {
             }
 
             auto final = deckToVector();
-            EasyXGameScreen::drawTableBackground();
-            EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
             bool correct = (hasHiddenCard && final.size() > 0 && final[0] == hiddenCard);
             if (correct) { streak++; score += 10; Beep(800, 100); Beep(1200, 100); }
             else { streak = 0; score -= 5; Beep(300, 200); }
-            setbkmode(TRANSPARENT);
-            if (correct) {
-                wchar_t res[128]; swprintf_s(res, L"MAGIC! The cards match! +10 (Score: %d, Streak: %d)", score, streak);
-                settextcolor(RGB(100, 220, 100)); settextstyle(28, 0, L"Microsoft YaHei", 0, 0, 0, true, false, false);
-                outtextxy(40, 250, res);
-            } else {
-                wchar_t res[128]; swprintf_s(res, L"No match... -5 (Score: %d)", score);
-                settextcolor(RGB(220, 80, 80)); settextstyle(28, 0, L"Microsoft YaHei", 0, 0, 0, true, false, false);
-                outtextxy(40, 250, res);
+
+            // show two half-cards side by side
+            int sy_final = EasyXGameScreen::getCardArea().y + 40;
+            int cx1 = WINDOW_WIDTH / 2 - EasyXGameScreen::CARD_W - 20;
+            int cx2 = WINDOW_WIDTH / 2 + 20;
+            for (int reveal = 0; reveal < 60; ++reveal) {
+                EasyXGameScreen::drawTableBackground();
+                EasyXGameScreen::drawStatusBar(std::wstring(playerName.begin(), playerName.end()).c_str(), score, streak);
+                // hidden half-card (left)
+                drawHalfCardAt(cx1, sy_final, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, hiddenCard, m_hiddenIsTop);
+                // last remaining half-card (right)
+                bool lastIsTop = final.size() > 0 ? m_isTopHalf[0] : true;
+                Card<Suit, Rank> lastCard = final.size() > 0 ? final[0] : hiddenCard;
+                drawHalfCardAt(cx2, sy_final, EasyXGameScreen::CARD_W, EasyXGameScreen::CARD_H, lastCard, lastIsTop);
+
+                setbkmode(TRANSPARENT);
+                if (reveal < 30) {
+                    settextcolor(RGB(200, 200, 200));
+                    settextstyle(24, 0, L"Microsoft YaHei", 0, 0, 0, true, false, false);
+                    outtextxy(WINDOW_WIDTH / 2 - 120, sy_final + EasyXGameScreen::CARD_H + 20, L"Hidden card  vs  Last card");
+                } else {
+                    // after 2 seconds, show the full card
+                    wchar_t ss[4], rr[4]; bool red;
+                    EasyXGameScreen::cardToDisplay(hiddenCard, ss, rr, red);
+                    int fullW = 120, fullH = 168;
+                    int fcx = (WINDOW_WIDTH - fullW) / 2;
+                    int fcy = sy_final - 15;
+                    EasyXCardPainter::drawCard(fcx, fcy, fullW, fullH, ss, rr, red);
+                    if (correct) {
+                        settextcolor(RGB(100, 220, 100));
+                        settextstyle(28, 0, L"Microsoft YaHei", 0, 0, 0, true, false, false);
+                        wchar_t res[128]; swprintf_s(res, L"MATCH! +10 (Score: %d, Streak: %d)", score, streak);
+                        outtextxy(40, fcy + fullH + 15, res);
+                    } else {
+                        settextcolor(RGB(220, 80, 80));
+                        settextstyle(28, 0, L"Microsoft YaHei", 0, 0, 0, true, false, false);
+                        wchar_t res[128]; swprintf_s(res, L"No match... -5 (Score: %d)", score);
+                        outtextxy(40, fcy + fullH + 15, res);
+                    }
+                }
+                FlushBatchDraw(); Sleep(33);
             }
-            EasyXGameScreen::drawPanel(L"Click to continue...");
-            FlushBatchDraw(); waitClick();
 
             const wchar_t* btns[] = { L"Play Again", L"Exit" };
             int c = EasyXGameScreen::waitForButtonChoice(correct ? L"Amazing! Play again?" : L"Try again?", btns, 2);

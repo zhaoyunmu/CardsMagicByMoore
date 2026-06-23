@@ -9,6 +9,7 @@ public:
 
 private:
     bool m_isTopHalf[8];
+    bool m_hiddenIsTop = true; // whether the hidden card is a top-half
     void initHalfTracking();
     void rotateHalfTracking();
     void removeFirstHalfTracking();
