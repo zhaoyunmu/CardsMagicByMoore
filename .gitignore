@@ -1,48 +1,28 @@
 # Visual Studio
 .vs/
-*.sln.ide/
-*.vcxproj.user
+*.sln.docstates
+*.user
+*.suo
 *.vcxproj.filters
-Debug/
-Release/
-EasyX_Debug/
-EasyX_Release/
-x64/
-Win32/
 
 # Build outputs
+[Dd]ebug/
+[Rr]elease/
+x64/
+[Ww]in32/
 *.exe
 *.pdb
 *.ilk
 *.obj
 *.lib
 *.exp
-*.idb
-*.ipdb
-*.iobj
-*.tlog
-*.log
-*.lastbuildstate
-*.recipe
-*.FileListAbsolute.txt
 
-# Data files
+# Log files
 *.dat
+MagicTrickLog.dat
 
-# IDE
-*.suo
-*.user
-*.db
-*.db-shm
-*.db-wal
-*.opendb
-*.vsidx
+# Claude settings (local)
+.claude/settings.local.json
 
-# Temp
-__pycache__/
-*.pyc
-
-# EasyX installer
-EasyX.7z
-EasyX_Installer.exe
-EasyX/
+# Temp files
+*.tmp

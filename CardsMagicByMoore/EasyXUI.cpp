@@ -790,10 +790,10 @@ void EasyXUI::drawLeaderboard() {
     outtextxy(15, WINDOW_HEIGHT - 55, _T("♦"));
     outtextxy(WINDOW_WIDTH - 55, WINDOW_HEIGHT - 55, _T("♣"));
 
-    drawTitle(_T("Leaderboard"), 50);
+    drawTitle(_T("排行榜"), 50);
     settextcolor(RGB(180, 200, 180));
     settextstyle(18, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
-    std::wstring hint = _T("Select a trick to view rankings");
+    std::wstring hint = _T("选择一个魔术并查看排行榜");
     int hw = textwidth(hint.c_str());
     outtextxy((WINDOW_WIDTH - hw) / 2, 160, hint.c_str());
     POINT pt;
@@ -831,7 +831,7 @@ void EasyXUI::drawLeaderboardTrick() {
     }
 
     // title
-    std::wstring title = std::wstring(TRICK_LABELS[m_leaderboardTrick]) + L" - Leaderboard";
+    std::wstring title = std::wstring(TRICK_LABELS[m_leaderboardTrick]) + L" - 排行榜";
     settextcolor(TEXT_GOLD);
     settextstyle(32, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
     int tw = textwidth(title.c_str());
@@ -854,7 +854,7 @@ void EasyXUI::drawLeaderboardTrick() {
 
     settextcolor(RGB(200, 180, 100));
     settextstyle(22, 0, _T("微软雅黑"), 0, 0, 0, true, false, false);
-    const wchar_t* headers[] = { L"Rank", L"Player", L"Score", L"Played", L"Best Streak" };
+    const wchar_t* headers[] = { L"排名", L"玩家", L"分数", L"游玩次数", L"连对" };
     for (int c = 0; c < 5; ++c) {
         outtextxy(colX[c], startY, headers[c]);
     }
@@ -895,7 +895,7 @@ void EasyXUI::drawLeaderboardTrick() {
     if (recs.empty()) {
         settextcolor(RGB(150, 170, 150));
         settextstyle(22, 0, _T("微软雅黑"), 0, 0, 0, false, false, false);
-        outtextxy(80, startY + 60, L"No records yet. Play some games first!");
+        outtextxy(80, startY + 60, L"目前，没有任何记录噢...快去进行游戏吧!");
     }
 
     // draw back button
